@@ -11,6 +11,7 @@
         input { width: 90%; padding: 10px; margin: 10px 0; border: 1px solid #ccc; border-radius: 5px; text-align: center; font-size: 16px; }
         button { width: 97%; padding: 10px; background: #3498db; color: white; border: none; border-radius: 5px; font-size: 16px; cursor: pointer; margin-top: 10px; }
         button:hover { background: #2980b9; }
+        button:disabled { background: #95a5a6; cursor: not-allowed; }
         .hidden { display: none; }
     </style>
 </head>
@@ -20,29 +21,28 @@
     <h2>منصة سمارت كلاس 🎓</h2>
     
     <div id="choice-step">
-        <button onclick="showPhoneStep('تسجيل الدخول')">تسجيل دخول</button>
-        <button onclick="showPhoneStep('إنشاء حساب جديد')" style="background:#2ecc71;">دخول جديد</button>
+        <button id="btn-login">تسجيل دخول</button>
+        <button id="btn-register" style="background:#2ecc71;">دخول جديد</button>
     </div>
 
     <div id="phone-step" class="hidden">
         <h4 id="step-title"></h4>
         <input type="tel" id="phone-number" placeholder="010XXXXXXXX" dir="ltr">
         <div id="recaptcha-container"></div>
-        <button id="send-btn" onclick="sendSMS()">إرسال كود التحقق (SMS)</button>
+        <button id="send-btn">إرسال كود التحقق (SMS)</button>
     </div>
 
     <div id="otp-step" class="hidden">
         <h4>أدخل الكود المرسل لهاتفك</h4>
         <input type="text" id="otp-code" placeholder="123456" dir="ltr">
-        <button onclick="verifyCode()" style="background:#2ecc71;">تأكيد الدخول</button>
+        <button id="verify-btn" style="background:#2ecc71;">تأكيد الدخول</button>
     </div>
 </div>
 
-<!-- روابط مكتبات Firebase الكاملة -->
-<script src="https://gstatic.com"></script>
-<script src="https://gstatic.com"></script>
+<script type="module">
+    import { initializeApp } from "https://gstatic.com";
+    import { getAuth, RecaptchaVerifier, signInWithPhoneNumber } from "https://gstatic.com";
 
-<script>
     const firebaseConfig = {
         apiKey: "AIzaSyCJr2-FuhG76st1hWJXhmmnAD02DoeRzmI",
         authDomain: "https://firebaseapp.com",
@@ -53,8 +53,11 @@
         measurementId: "G-H6FNKX2YSB"
     };
 
-    firebase.initializeApp(firebaseConfig);
-    const auth = firebase.auth();
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    auth.languageCode = 'ar';
+
+    let confirmationResultGlobal = null;
 
     function showPhoneStep(title) {
         document.getElementById('choice-step').classList.add('hidden');
@@ -62,16 +65,17 @@
         document.getElementById('step-title').innerText = title;
         
         if (!window.recaptchaVerifier) {
-            window.recaptchaVerifier = new firebase.auth.RecaptchaVerifier('recaptcha-container', {
+            window.recaptchaVerifier = new RecaptchaVerifier(auth, 'recaptcha-container', {
                 'size': 'invisible'
             });
         }
     }
 
-    function sendSMS() {
+    document.getElementById('btn-login').addEventListener('click', () => showPhoneStep('تسجيل الدخول'));
+    document.getElementById('btn-register').addEventListener('click', () => showPhoneStep('إنشاء حساب جديد'));
+
+    document.getElementById('send-btn').addEventListener('click', () => {
         let phoneNumber = document.getElementById('phone-number').value.trim();
-        
-        // إضافة كود مصر تلقائياً إذا بدأ الرقم بـ 01
         if (phoneNumber.startsWith('01')) {
             phoneNumber = '+2' + phoneNumber;
         }
@@ -80,29 +84,27 @@
         btn.innerText = "جاري الإرسال...";
         btn.disabled = true;
 
-        const appVerifier = window.recaptchaVerifier;
-
-        auth.signInWithPhoneNumber(phoneNumber, appVerifier)
+        signInWithPhoneNumber(auth, phoneNumber, window.recaptchaVerifier)
             .then((confirmationResult) => {
-                window.confirmationResult = confirmationResult;
+                confirmationResultGlobal = confirmationResult;
                 document.getElementById('phone-step').classList.add('hidden');
                 document.getElementById('otp-step').classList.remove('hidden');
                 alert("تم إرسال رسالة التحقق بنجاح!");
             }).catch((error) => {
                 btn.innerText = "إرسال كود التحقق (SMS)";
                 btn.disabled = false;
-                alert("حدث خطأ: " + error.message);
+                alert("خطأ: " + error.message);
             });
-    }
+    });
 
-    function verifyCode() {
+    document.getElementById('verify-btn').addEventListener('click', () => {
         const code = document.getElementById('otp-code').value.trim();
-        confirmationResult.confirm(code).then((result) => {
+        confirmationResultGlobal.confirm(code).then((result) => {
             alert("تم التحقق بنجاح! أهلاً بك في سمارت كلاس.");
         }).catch((error) => {
             alert("الكود غير صحيح، حاول مرة أخرى.");
         });
-    }
+    });
 </script>
 
 </body>
