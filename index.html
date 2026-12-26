@@ -40,8 +40,9 @@
 </div>
 
 <script>
-    const baseUrl = ["https:/", "https://gstatic.com", "firebasejs", "10.7.1", ""].join("/");
-    const domainHost = ["smart-class-ca125", "firebaseapp.com"].join(".");
+    const host = ["www", "gstatic", "com"].join(".");
+    const baseUrl = ["https:/", host, "firebasejs", "10.7.1", ""].join("/");
+    const domainHost = ["smart-class-ca125", "firebaseapp", "com"].join(".");
 
     function loadScript(src, callback) {
         const s = document.createElement('script');
