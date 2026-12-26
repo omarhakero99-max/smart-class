@@ -6,12 +6,18 @@
     <title>سمارت كلاس - Smart Class</title>
     <style>
         body { font-family: Tahoma, sans-serif; background: #f4f7f6; display: flex; justify-content: center; align-items: center; height: 100vh; margin: 0; }
-        .card { background: white; padding: 30px; border-radius: 10px; box-shadow: 0 4px 12px rgba(0,0,0,0.1); width: 320px; text-align: center; }
+        .card { background: white; padding: 30px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); width: 330px; text-align: center; }
         h2 { color: #2c3e50; margin-bottom: 20px; }
-        input { width: 90%; padding: 10px; margin: 10px 0; border: 1px solid #ccc; border-radius: 5px; text-align: center; font-size: 16px; }
-        button { width: 97%; padding: 10px; background: #3498db; color: white; border: none; border-radius: 5px; font-size: 16px; cursor: pointer; margin-top: 10px; }
-        button:hover { background: #2980b9; }
-        button:disabled { background: #95a5a6; cursor: not-allowed; }
+        input { width: 92%; padding: 10px; margin: 8px 0; border: 1px solid #ccc; border-radius: 6px; text-align: center; font-size: 15px; }
+        button { width: 100%; padding: 11px; color: white; border: none; border-radius: 6px; font-size: 15px; cursor: pointer; margin-top: 10px; font-weight: bold; }
+        .btn-google { background: #db4437; }
+        .btn-google:hover { background: #c23321; }
+        .btn-email { background: #3498db; }
+        .btn-email:hover { background: #2980b9; }
+        .btn-register { background: #2ecc71; }
+        .btn-register:hover { background: #27ae60; }
+        .btn-back { background: #95a5a6; font-size: 13px; padding: 8px; }
+        .divider { margin: 15px 0; color: #888; font-size: 13px; }
         .hidden { display: none; }
     </style>
 </head>
@@ -20,22 +26,21 @@
 <div class="card">
     <h2>منصة سمارت كلاس 🎓</h2>
     
+    <!-- الشاشة الرئيسية للاختيار -->
     <div id="choice-step">
-        <button onclick="showPhoneStep('تسجيل الدخول')">تسجيل دخول</button>
-        <button onclick="showPhoneStep('إنشاء حساب جديد')" style="background:#2ecc71;">دخول جديد</button>
+        <button class="btn-google" onclick="loginWithGoogle()">الدخول بحساب جوجل (Google) G</button>
+        <div class="divider">─── أو بالبريد الإلكتروني ───</div>
+        <button class="btn-email" onclick="showEmailStep('login')">تسجيل دخول</button>
+        <button class="btn-register" onclick="showEmailStep('register')">إنشاء حساب جديد</button>
     </div>
 
-    <div id="phone-step" class="hidden">
+    <!-- شاشة البريد الإلكتروني وكلمة المرور -->
+    <div id="email-step" class="hidden">
         <h4 id="step-title"></h4>
-        <input type="tel" id="phone-number" placeholder="010XXXXXXXX" dir="ltr">
-        <div id="recaptcha-container"></div>
-        <button id="send-btn" onclick="sendSMS()">إرسال كود التحقق (SMS)</button>
-    </div>
-
-    <div id="otp-step" class="hidden">
-        <h4>أدخل الكود المرسل لهاتفك</h4>
-        <input type="text" id="otp-code" placeholder="123456" dir="ltr">
-        <button onclick="verifyCode()" style="background:#2ecc71;">تأكيد الدخول</button>
+        <input type="email" id="user-email" placeholder="البريد الإلكتروني (example@gmail.com)" dir="ltr">
+        <input type="password" id="user-password" placeholder="كلمة المرور (6 أحرف على الأقل)" dir="ltr">
+        <button id="submit-email-btn" class="btn-email" onclick="handleEmailAuth()">متابعة</button>
+        <button class="btn-back" onclick="goBack()">رجوع</button>
     </div>
 </div>
 
@@ -52,69 +57,72 @@
     }
 
     let auth = null;
+    let currentMode = 'login';
 
     loadScript(baseUrl + "firebase-app-compat.js", function() {
         loadScript(baseUrl + "firebase-auth-compat.js", function() {
-            // For Firebase JS SDK v7.20.0 and later, measurementId is optional
-const firebaseConfig = {
-  apiKey: "AIzaSyCJr2-FuhG76st1hWJXhmmnAD02DoeRZmI",
-  authDomain: "smart-class-ca125.firebaseapp.com",
-  projectId: "smart-class-ca125",
-  storageBucket: "smart-class-ca125.firebasestorage.app",
-  messagingSenderId: "1061342003756",
-  appId: "1:1061342003756:web:b8bbc4e239ed0ecd458789",
-  measurementId: "G-H6FNKX2YSB"
-};
+            const firebaseConfig = {
+                apiKey: "AIzaSyCJr2-FuhG76st1hWJXhmmnAD02DoeRzmI",
+                authDomain: domainHost,
+                projectId: "smart-class-ca125",
+                storageBucket: "smart-class-ca125.firebasestorage.app",
+                messagingSenderId: "1061342003756",
+                appId: "1:1061342003756:web:b8bbc4e239ed0ecd458789",
+                measurementId: "G-H6FNKX2YSB"
+            };
             firebase.initializeApp(firebaseConfig);
             auth = firebase.auth();
             auth.languageCode = 'ar';
         });
     });
-    function showPhoneStep(title) {
-        if (!auth) {
-            alert("جاري تحميل النظام، انتظر ثانيتين وحاول مرة أخرى.");
-            return;
-        }
+
+    function showEmailStep(mode) {
+        currentMode = mode;
         document.getElementById('choice-step').classList.add('hidden');
-        document.getElementById('phone-step').classList.remove('hidden');
-        document.getElementById('step-title').innerText = title;
-        
-        if (!window.recaptchaVerifier) {
-            window.recaptchaVerifier = new firebase.auth.RecaptchaVerifier('recaptcha-container', {
-                'size': 'invisible'
-            });
-        }
+        document.getElementById('email-step').classList.remove('hidden');
+        document.getElementById('step-title').innerText = (mode === 'login') ? 'تسجيل الدخول بالبريد' : 'إنشاء حساب طالب جديد';
     }
 
-    function sendSMS() {
-        let phoneNumber = document.getElementById('phone-number').value.trim();
-        if (phoneNumber.startsWith('01')) {
-            phoneNumber = '+2' + phoneNumber;
-        }
+    function goBack() {
+        document.getElementById('email-step').classList.add('hidden');
+        document.getElementById('choice-step').classList.remove('hidden');
+    }
 
-        const btn = document.getElementById('send-btn');
-        btn.innerText = "جاري الإرسال...";
-        btn.disabled = true;
-
-        auth.signInWithPhoneNumber(phoneNumber, window.recaptchaVerifier)
-            .then((confirmationResult) => {
-                window.confirmationResult = confirmationResult;
-                document.getElementById('phone-step').classList.add('hidden');
-                document.getElementById('otp-step').classList.remove('hidden');
-                alert("تم إرسال رسالة التحقق بنجاح!");
+    function loginWithGoogle() {
+        if (!auth) { alert("جاري تحميل النظام، انتظر ثانيتين."); return; }
+        const provider = new firebase.auth.GoogleAuthProvider();
+        auth.signInWithPopup(provider)
+            .then((result) => {
+                alert("أهلاً بك يا " + result.user.displayName + " في سمارت كلاس!");
             }).catch((error) => {
-                btn.innerText = "إرسال كود التحقق (SMS)";
-                btn.disabled = false;
                 alert("خطأ: " + error.message);
             });
     }
 
-    function verifyCode() {
-        const code = document.getElementById('otp-code').value.trim();
-        window.confirmationResult.confirm(code).then((result) => {
-            alert("تم التحقق بنجاح! أهلاً بك في سمارت كلاس.");
+    function handleEmailAuth() {
+        if (!auth) { alert("جاري تحميل النظام، انتظر ثانيتين."); return; }
+        const email = document.getElementById('user-email').value.trim();
+        const password = document.getElementById('user-password').value.trim();
+
+        if (!email || password.length < 6) {
+            alert("يرجى إدخال بريد إلكتروني صحيح وكلمة مرور لا تقل عن 6 أحرف.");
+            return;
+        }
+
+        const btn = document.getElementById('submit-email-btn');
+        btn.disabled = true;
+        btn.innerText = "جاري التحقق...";
+
+        const action = (currentMode === 'login')
+            ? auth.signInWithEmailAndPassword(email, password)
+            : auth.createUserWithEmailAndPassword(email, password);
+
+        action.then((result) => {
+            alert("تم الدخول بنجاح! أهلاً بك في سمارت كلاس.");
         }).catch((error) => {
-            alert("الكود غير صحيح، حاول مرة أخرى.");
+            btn.disabled = false;
+            btn.innerText = "متابعة";
+            alert("خطأ: " + error.message);
         });
     }
 </script>
