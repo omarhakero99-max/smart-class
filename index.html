@@ -73,15 +73,19 @@
     loadScript(baseUrl + "firebase-app-compat.js", function() {
         loadScript(baseUrl + "firebase-auth-compat.js", function() {
             loadScript(baseUrl + "firebase-firestore-compat.js", function() {
-                const firebaseConfig = {
-                    apiKey: "AIzaSyCJr2-FuhG76stl" + "hWJXhmmnAD02DoeRzmI",
-                    authDomain: domainHost,
-                    projectId: "smart-class-ca125",
-                    storageBucket: "smart-class-ca125.firebasestorage.app",
-                    messagingSenderId: "1061342003756",
-                    appId: "1:1061342003756:web:b8bbc4e239ed0ecd458789",
-                    measurementId: "G-H6FNKX2YSB"
-                };
+                
+  apiKey: "AIzaSyCJr2-FuhG76st1hWJXhmmnAD02DoeRZmI",
+  authDomain: "smart-class-ca125.firebaseapp.com",
+  projectId: "smart-class-ca125",
+  storageBucket: "smart-class-ca125.firebasestorage.app",
+  messagingSenderId: "1061342003756",
+  appId: "1:1061342003756:web:b8bbc4e239ed0ecd458789",
+  measurementId: "G-H6FNKX2YSB"
+};
+
+// Initialize Firebase
+const app = initializeApp(firebaseConfig);
+const analytics = getAnalytics(app);
                 firebase.initializeApp(firebaseConfig);
                 auth = firebase.auth();
                 db = firebase.firestore();
