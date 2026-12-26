@@ -21,60 +21,69 @@
     <h2>منصة سمارت كلاس 🎓</h2>
     
     <div id="choice-step">
-        <button id="btn-login">تسجيل دخول</button>
-        <button id="btn-register" style="background:#2ecc71;">دخول جديد</button>
+        <button onclick="showPhoneStep('تسجيل الدخول')">تسجيل دخول</button>
+        <button onclick="showPhoneStep('إنشاء حساب جديد')" style="background:#2ecc71;">دخول جديد</button>
     </div>
 
     <div id="phone-step" class="hidden">
         <h4 id="step-title"></h4>
         <input type="tel" id="phone-number" placeholder="010XXXXXXXX" dir="ltr">
         <div id="recaptcha-container"></div>
-        <button id="send-btn">إرسال كود التحقق (SMS)</button>
+        <button id="send-btn" onclick="sendSMS()">إرسال كود التحقق (SMS)</button>
     </div>
 
     <div id="otp-step" class="hidden">
         <h4>أدخل الكود المرسل لهاتفك</h4>
         <input type="text" id="otp-code" placeholder="123456" dir="ltr">
-        <button id="verify-btn" style="background:#2ecc71;">تأكيد الدخول</button>
+        <button onclick="verifyCode()" style="background:#2ecc71;">تأكيد الدخول</button>
     </div>
 </div>
 
-<script type="module">
-    import { initializeApp } from "https://gstatic.com";
-    import { getAuth, RecaptchaVerifier, signInWithPhoneNumber } from "https://gstatic.com";
+<script>
+    const cdn = "https://gstatic.com";
+    function loadScript(src, callback) {
+        const s = document.createElement('script');
+        s.src = src;
+        s.onload = callback;
+        document.head.appendChild(s);
+    }
 
-    const firebaseConfig = {
-        apiKey: "AIzaSyCJr2-FuhG76st1hWJXhmmnAD02DoeRzmI",
-        authDomain: "https://firebaseapp.com",
-        projectId: "smart-class-ca125",
-        storageBucket: "smart-class-ca125.firebasestorage.app",
-        messagingSenderId: "1061342003756",
-        appId: "1:1061342003756:web:b8bbc4e239ed0ecd458789",
-        measurementId: "G-H6FNKX2YSB"
-    };
+    let auth = null;
 
-    const app = initializeApp(firebaseConfig);
-    const auth = getAuth(app);
-    auth.languageCode = 'ar';
-
-    let confirmationResultGlobal = null;
+    loadScript(cdn + "firebase-app-compat.js", function() {
+        loadScript(cdn + "firebase-auth-compat.js", function() {
+            const firebaseConfig = {
+                apiKey: "AIzaSyCJr2-FuhG76st1hWJXhmmnAD02DoeRzmI",
+                authDomain: "https://firebaseapp.com",
+                projectId: "smart-class-ca125",
+                storageBucket: "smart-class-ca125.firebasestorage.app",
+                messagingSenderId: "1061342003756",
+                appId: "1:1061342003756:web:b8bbc4e239ed0ecd458789",
+                measurementId: "G-H6FNKX2YSB"
+            };
+            firebase.initializeApp(firebaseConfig);
+            auth = firebase.auth();
+            auth.languageCode = 'ar';
+        });
+    });
 
     function showPhoneStep(title) {
+        if (!auth) {
+            alert("جاري تحميل النظام، انتظر ثانيتين وحاول مرة أخرى.");
+            return;
+        }
         document.getElementById('choice-step').classList.add('hidden');
         document.getElementById('phone-step').classList.remove('hidden');
         document.getElementById('step-title').innerText = title;
         
         if (!window.recaptchaVerifier) {
-            window.recaptchaVerifier = new RecaptchaVerifier(auth, 'recaptcha-container', {
+            window.recaptchaVerifier = new firebase.auth.RecaptchaVerifier('recaptcha-container', {
                 'size': 'invisible'
             });
         }
     }
 
-    document.getElementById('btn-login').addEventListener('click', () => showPhoneStep('تسجيل الدخول'));
-    document.getElementById('btn-register').addEventListener('click', () => showPhoneStep('إنشاء حساب جديد'));
-
-    document.getElementById('send-btn').addEventListener('click', () => {
+    function sendSMS() {
         let phoneNumber = document.getElementById('phone-number').value.trim();
         if (phoneNumber.startsWith('01')) {
             phoneNumber = '+2' + phoneNumber;
@@ -84,9 +93,9 @@
         btn.innerText = "جاري الإرسال...";
         btn.disabled = true;
 
-        signInWithPhoneNumber(auth, phoneNumber, window.recaptchaVerifier)
+        auth.signInWithPhoneNumber(phoneNumber, window.recaptchaVerifier)
             .then((confirmationResult) => {
-                confirmationResultGlobal = confirmationResult;
+                window.confirmationResult = confirmationResult;
                 document.getElementById('phone-step').classList.add('hidden');
                 document.getElementById('otp-step').classList.remove('hidden');
                 alert("تم إرسال رسالة التحقق بنجاح!");
@@ -95,16 +104,16 @@
                 btn.disabled = false;
                 alert("خطأ: " + error.message);
             });
-    });
+    }
 
-    document.getElementById('verify-btn').addEventListener('click', () => {
+    function verifyCode() {
         const code = document.getElementById('otp-code').value.trim();
-        confirmationResultGlobal.confirm(code).then((result) => {
+        window.confirmationResult.confirm(code).then((result) => {
             alert("تم التحقق بنجاح! أهلاً بك في سمارت كلاس.");
         }).catch((error) => {
             alert("الكود غير صحيح، حاول مرة أخرى.");
         });
-    });
+    }
 </script>
 
 </body>
