@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>سمارت كلاس - الواجهة التعليمية</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, sans-serif; background: #f0f4f8; margin: 0; padding: 0; color: #2c3e50; }
+        header { background: linear-gradient(135deg, #2980b9, #2c3e50); color: white; padding: 15px 25px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
+        header h1 { margin: 0; font-size: 22px; }
+        .logout-btn { background: #e74c3c; color: white; border: none; padding: 8px 15px; border-radius: 6px; cursor: pointer; font-weight: bold; }
+        .container { max-width: 900px; margin: 30px auto; padding: 0 15px; text-align: center; }
+        .section-title { font-size: 24px; margin-bottom: 10px; color: #1a252f; }
+        .subtitle { color: #555; margin-bottom: 25px; font-size: 15px; }
+        .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 18px; margin-top: 20px; }
+        .card { background: white; padding: 25px 15px; border-radius: 14px; box-shadow: 0 4px 12px rgba(0,0,0,0.06); cursor: pointer; transition: transform 0.2s, box-shadow 0.2s; border-bottom: 4px solid #3498db; }
+        .card:hover { transform: translateY(-5px); box-shadow: 0 8px 20px rgba(0,0,0,0.12); }
+        .card .icon { font-size: 42px; margin-bottom: 12px; display: block; }
+        .card h3 { margin: 0; font-size: 18px; color: #2c3e50; }
+        .card p { margin: 8px 0 0; font-size: 13px; color: #7f8c8d; }
+        .card.track { border-bottom-color: #9b59b6; }
+        .card.subject { border-bottom-color: #2ecc71; }
+        .card.shared { border-bottom-color: #f39c12; }
+        .back-btn { background: #7f8c8d; color: white; border: none; padding: 10px 22px; border-radius: 8px; cursor: pointer; font-size: 15px; margin-bottom: 20px; display: inline-block; }
+        .back-btn:hover { background: #636e72; }
+        .badge { display: inline-block; background: #fff3cd; color: #856404; padding: 3px 10px; border-radius: 12px; font-size: 11px; margin-top: 8px; font-weight: bold; }
+        .hidden { display: none; }
+    </style>
+</head>
+<body>
+
+<header>
+    <h1>منصة سمارت كلاس 🎓</h1>
+    <button class="logout-btn" onclick="logout()">تسجيل خروج</button>
+</header>
+
+<div class="container">
+    <button id="back-button" class="back-btn hidden" onclick="goBack()">⬅ رجوع للخطوة السابقة</button>
+    <h2 id="page-title" class="section-title">اختر الصف الدراسي</h2>
+    <p id="page-subtitle" class="subtitle">حدد مرحلتك الدراسية للوصول إلى المواد والدروس الخاصة بك</p>
+    
+    <div id="content-grid" class="grid"></div>
+</div>
+
+<script>
+    // بيانات المراحل والمواد
+    const basicSubjects = [
+        { name: "اللغة العربية", icon: "📖", desc: "النحو والنصوص والقراءة" },
+        { name: "الرياضيات", icon: "📐", desc: "الجبر والهندسة" },
+        { name: "العلوم", icon: "🔬", desc: "التجارب والمفاهيم العلمية" },
+        { name: "اللغة الإنجليزية", icon: "🔤", desc: "القواعد والمفردات" },
+        { name: "التاريخ", icon: "🏛️", desc: "الحضارات والأحداث التاريخية" }
+    ];
+
+    const sharedBaccalaureate = [
+        { name: "اللغة العربية", icon: "📖", desc: "مادة أساسية مشتركة", shared: true },
+        { name: "التاريخ المصري", icon: "🏛️", desc: "مادة أساسية مشتركة", shared: true },
+        { name: "اللغة الإنجليزية", icon: "🔤", desc: "اللغة الأجنبية الأولى", shared: true }
+    ];
+
+    const baccalaureateTracks = {
+        medicine: {
+            title: "مسار الطب وعلوم الحياة",
+            subjects: [
+                { name: "الأحياء (مستوى متقدم)", icon: "🧬", desc: "مادة تخصص" },
+                { name: "الكيمياء (مستوى متقدم)", icon: "🧪", desc: "مادة تخصص" },
+                { name: "الرياضيات أو الفيزياء", icon: "⚛️", desc: "مادة تخصص" },
+                ...sharedBaccalaureate
+            ]
+        },
+        engineering: {
+            title: "مسار الهندسة وعلوم الحاسب",
+            subjects: [
+                { name: "الرياضيات (مستوى متقدم)", icon: "📐", desc: "مادة تخصص" },
+                { name: "الفيزياء (مستوى متقدم)", icon: "⚡", desc: "مادة تخصص" },
+                { name: "الكيمياء أو البرمجة والذكاء الاصطناعي", icon: "💻", desc: "مادة تخصص" },
+                ...sharedBaccalaureate
+            ]
+        },
+        business: {
+            title: "مسار إدارة الأعمال",
+            subjects: [
+                { name: "الاقتصاد (مستوى متقدم)", icon: "📈", desc: "مادة تخصص" },
+                { name: "الرياضيات", icon: "🧮", desc: "مادة تخصص" },
+                { name: "المحاسبة أو إدارة الأعمال", icon: "💼", desc: "مادة تخصص" },
+                ...sharedBaccalaureate
+            ]
+        },
+        arts: {
+            title: "مسار الآداب والفنون",
+            subjects: [
+                { name: "الجغرافيا (مستوى متقدم)", icon: "🌍", desc: "مادة تخصص" },
+                { name: "الإحصاء", icon: "📊", desc: "مادة تخصص" },
+                { name: "علم النفس أو اللغة الأجنبية الثانية", icon: "🎨", desc: "مادة تخصص" },
+                ...sharedBaccalaureate
+            ]
+        }
+    };
+
+    const grades = [
+        { id: "prep1", name: "الصف الأول الإعدادي", icon: "🎒", type: "basic" },
+        { id: "prep2", name: "الصف الثاني الإعدادي", icon: "📚", type: "basic" },
+        { id: "prep3", name: "الصف الثالث الإعدادي", icon: "🎓", type: "basic" },
+        { id: "sec1",  name: "الصف الأول الثانوي", icon: "🏫", type: "basic" },
+        { id: "sec2",  name: "الصف الثاني الثانوي", icon: "🧭", type: "choice_sec2" },
+        { id: "sec3",  name: "الصف الثالث الثانوي", icon: "🏆", type: "bac_tracks" }
+    ];
+
+    let historyStack = [];
+
+    function renderGrades() {
+        historyStack = [];
+        document.getElementById('back-button').classList.add('hidden');
+        document.getElementById('page-title').innerText = "اختر الفئة العمرية / الصف الدراسي";
+        document.getElementById('page-subtitle').innerText = "من الصف الأول الإعدادي إلى الصف الثالث الثانوي";
+        
+        const grid = document.getElementById('content-grid');
+        grid.innerHTML = "";
+        
+        grades.forEach(grade => {
+            const div = document.createElement('div');
+            div.className = "card";
+            div.innerHTML = `<span class="icon">${grade.icon}</span><h3>${grade.name}</h3><p>اضغط للدخول للمواد</p>`;
+            div.onclick = () => handleGradeClick(grade);
+            grid.appendChild(div);
+        });
+    }
+
+    function handleGradeClick(grade) {
+        historyStack.push(renderGrades);
+        document.getElementById('back-button').classList.remove('hidden');
+
+        if (grade.type === "basic") {
+            renderSubjects(grade.name, basicSubjects);
+        } else if (grade.type === "choice_sec2") {
+            renderSec2Choice();
+        } else if (grade.type === "bac_tracks") {
+            renderBacTracks(grade.name);
+        }
+    }
+
+    function renderSec2Choice() {
+        document.getElementById('page-title').innerText = "الصف الثاني الثانوي - اختر النظام";
+        document.getElementById('page-subtitle').innerText = "حدد نظام الدراسة الخاص بك للمتابعة";
+        const grid = document.getElementById('content-grid');
+        grid.innerHTML = `
+            <div class="card track" onclick="openSec2General()">
+                <span class="icon">📘</span>
+                <h3>ثانوي عام</h3>
+                <p>المواد الأساسية للثانوية العامة</p>
+            </div>
+            <div class="card track" onclick="openSec2Bac()">
+                <span class="icon">🌟</span>
+                <h3>ثاني بكالوريا</h3>
+                <p>التشعيب إلى المسارات الأربعة</p>
+            </div>
+        `;
+    }
+
+    function openSec2General() {
+        historyStack.push(renderSec2Choice);
+        renderSubjects("الصف الثاني الثانوي (ثانوي عام)", basicSubjects);
+    }
+
+    function openSec2Bac() {
+        historyStack.push(renderSec2Choice);
+        renderBacTracks("الصف الثاني الثانوي (بكالوريا)");
+    }
+
+    function renderBacTracks(stageTitle) {
+        document.getElementById('page-title').innerText = `${stageTitle} - اختر المسار`;
+        document.getElementById('page-subtitle').innerText = "المسارات الأربعة المعتمدة لنظام البكالوريا";
+        const grid = document.getElementById('content-grid');
+        grid.innerHTML = `
+            <div class="card track" onclick="openTrack('engineering', '${stageTitle}')">
+                <span class="icon">⚙️</span>
+                <h3>الهندسة وعلوم الحاسب</h3>
+                <p>رياضيات، فيزياء، برمجة + المواد المشتركة</p>
+            </div>
+            <div class="card track" onclick="openTrack('business', '${stageTitle}')">
+                <span class="icon">💼</span>
+                <h3>إدارة الأعمال</h3>
+                <p>اقتصاد، رياضيات، محاسبة + المواد المشتركة</p>
+            </div>
+            <div class="card track" onclick="openTrack('medicine', '${stageTitle}')">
+                <span class="icon">🩺</span>
+                <h3>الطب وعلوم الحياة</h3>
+                <p>أحياء، كيمياء، فيزياء + المواد المشتركة</p>
+            </div>
+            <div class="card track" onclick="openTrack('arts', '${stageTitle}')">
+                <span class="icon">🎨</span>
+                <h3>الآداب والفنون</h3>
+                <p>جغرافيا، إحصاء، علم نفس + المواد المشتركة</p>
+            </div>
+        `;
+    }
+
+    function openTrack(trackKey, stageTitle) {
+        historyStack.push(() => renderBacTracks(stageTitle));
+        const track = baccalaureateTracks[trackKey];
+        renderSubjects(`${stageTitle} - ${track.title}`, track.subjects);
+    }
+
+    function renderSubjects(title, subjectsList) {
+        document.getElementById('page-title').innerText = title;
+        document.getElementById('page-subtitle').innerText = "اختر المادة لعرض الدروس والاختبارات";
+        const grid = document.getElementById('content-grid');
+        grid.innerHTML = "";
