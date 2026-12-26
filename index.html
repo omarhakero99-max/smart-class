@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>سمارت كلاس - Smart Class</title>
+    <style>
+        body { font-family: Tahoma, sans-serif; background: #f4f7f6; display: flex; justify-content: center; align-items: center; height: 100vh; margin: 0; }
+        .card { background: white; padding: 30px; border-radius: 10px; box-shadow: 0 4px 12px rgba(0,0,0,0.1); width: 320px; text-align: center; }
+        h2 { color: #2c3e50; margin-bottom: 20px; }
+        input { width: 90%; padding: 10px; margin: 10px 0; border: 1px solid #ccc; border-radius: 5px; text-align: center; font-size: 16px; }
+        button { width: 97%; padding: 10px; background: #3498db; color: white; border: none; border-radius: 5px; font-size: 16px; cursor: pointer; margin-top: 10px; }
+        button:hover { background: #2980b9; }
+        .hidden { display: none; }
+    </style>
+</head>
+<body>
+
+<div class="card">
+    <h2>منصة سمارت كلاس 🎓</h2>
+    
+    <div id="choice-step">
+        <button onclick="showPhoneStep('تسجيل الدخول')">تسجيل دخول</button>
+        <button onclick="showPhoneStep('إنشاء حساب جديد')" style="background:#2ecc71;">دخول جديد</button>
+    </div>
+
+    <div id="phone-step" class="hidden">
+        <h4 id="step-title"></h4>
+        <input type="tel" id="phone-number" placeholder="+2010XXXXXXXX" dir="ltr">
+        <div id="recaptcha-container"></div>
+        <button onclick="sendSMS()">إرسال كود التحقق (SMS)</button>
+    </div>
+
+    <div id="otp-step" class="hidden">
+        <h4>أدخل الكود المرسل لهاتفك</h4>
+        <input type="text" id="otp-code" placeholder="123456" dir="ltr">
+        <button onclick="verifyCode()" style="background:#2ecc71;">تأكيد الدخول</button>
+    </div>
+</div>
+
+<!-- مكتبات Firebase بالروابط الصحيحة -->
+<script src="https://gstatic.com"></script>
+<script src="https://gstatic.com"></script>
+
+<script>
+    // استبدل البيانات التالية ببيانات مشروعك من Firebase لاحقاً
+    const firebaseConfig = {
+        apiKey: "YOUR_API_KEY",
+        authDomain: "YOUR_PROJECT_https://firebaseapp.com",
+        projectId: "YOUR_PROJECT_ID",
+        storageBucket: "YOUR_PROJECT_https://appspot.com",
+        messagingSenderId: "SENDER_ID",
+        appId: "APP_ID"
+    };
+
+    firebase.initializeApp(firebaseConfig);
+    const auth = firebase.auth();
+
+    function showPhoneStep(title) {
+        document.getElementById('choice-step').classList.add('hidden');
+        document.getElementById('phone-step').classList.remove('hidden');
+        document.getElementById('step-title').innerText = title;
+        
+        window.recaptchaVerifier = new firebase.auth.RecaptchaVerifier('recaptcha-container', {
+            'size': 'invisible'
+        });
+    }
+
+    function sendSMS() {
+        const phoneNumber = document.getElementById('phone-number').value;
+        const appVerifier = window.recaptchaVerifier;
+
+        auth.signInWithPhoneNumber(phoneNumber, appVerifier)
+            .then((confirmationResult) => {
+                window.confirmationResult = confirmationResult;
+                document.getElementById('phone-step').classList.add('hidden');
+                document.getElementById('otp-step').classList.remove('hidden');
+                alert("تم إرسال رسالة التحقق بنجاح!");
+            }).catch((error) => {
+                alert("حدث خطأ: " + error.message);
+            });
+    }
+
+    function verifyCode() {
+        const code = document.getElementById('otp-code').value;
+        confirmationResult.confirm(code).then((result) => {
+            alert("تم التحقق بنجاح! أهلاً بك في سمارت كلاس.");
+        }).catch((error) => {
+            alert("الكود غير صحيح، حاول مرة أخرى.");
+        });
+    }
+</script>
+
+</body>
+</html>
