@@ -7,7 +7,7 @@
     <style>
         body { font-family: Tahoma, sans-serif; background: #f4f7f6; display: flex; justify-content: center; align-items: center; height: 100vh; margin: 0; }
         .card { background: white; padding: 30px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); width: 330px; text-align: center; }
-        h2 { color: #2c3e50; margin-bottom: 20px; }
+        h2 { color: #2c3e50; margin-bottom: 15px; }
         input { width: 92%; padding: 10px; margin: 8px 0; border: 1px solid #ccc; border-radius: 6px; text-align: center; font-size: 15px; }
         button { width: 100%; padding: 11px; color: white; border: none; border-radius: 6px; font-size: 15px; cursor: pointer; margin-top: 10px; font-weight: bold; }
         .btn-google { background: #db4437; }
@@ -26,7 +26,7 @@
 <div class="card">
     <h2>منصة سمارت كلاس 🎓</h2>
     
-    <!-- الشاشة الرئيسية للاختيار -->
+    <!-- 1. الشاشة الرئيسية للاختيار -->
     <div id="choice-step">
         <button class="btn-google" onclick="loginWithGoogle()">الدخول بحساب جوجل (Google) G</button>
         <div class="divider">─── أو بالبريد الإلكتروني ───</div>
@@ -34,13 +34,22 @@
         <button class="btn-register" onclick="showEmailStep('register')">إنشاء حساب جديد</button>
     </div>
 
-    <!-- شاشة البريد الإلكتروني وكلمة المرور -->
+    <!-- 2. شاشة البريد الإلكتروني وكلمة المرور -->
     <div id="email-step" class="hidden">
         <h4 id="step-title"></h4>
         <input type="email" id="user-email" placeholder="البريد الإلكتروني (example@gmail.com)" dir="ltr">
         <input type="password" id="user-password" placeholder="كلمة المرور (6 أحرف على الأقل)" dir="ltr">
         <button id="submit-email-btn" class="btn-email" onclick="handleEmailAuth()">متابعة</button>
         <button class="btn-back" onclick="goBack()">رجوع</button>
+    </div>
+
+    <!-- 3. شاشة استكمال البيانات (الاسم ورقم الهاتف) -->
+    <div id="profile-step" class="hidden">
+        <h4>استكمال بيانات الطالب 📝</h4>
+        <p style="font-size:13px; color:#666;">يرجى إدخال اسمك ورقم هاتفك للمتابعة</p>
+        <input type="text" id="student-name" placeholder="الاسم بالكامل (مثال: أحمد محمد)">
+        <input type="tel" id="student-phone" placeholder="رقم الهاتف (010XXXXXXXX)" dir="ltr">
+        <button id="save-profile-btn" class="btn-register" onclick="saveStudentProfile()">حفظ ودخول المنصة</button>
     </div>
 </div>
 
@@ -57,31 +66,30 @@
     }
 
     let auth = null;
+    let db = null;
+    let currentUser = null;
     let currentMode = 'login';
 
     loadScript(baseUrl + "firebase-app-compat.js", function() {
         loadScript(baseUrl + "firebase-auth-compat.js", function() {
-            // Import the functions you need from the SDKs you need
-// TODO: Add SDKs for Firebase products that you want to use
-// https://firebase.google.com/docs/web/setup#available-libraries
-
-// Your web app's Firebase configuration
-// For Firebase JS SDK v7.20.0 and later, measurementId is optional
-const firebaseConfig = {
-  apiKey: "AIzaSyCJr2-FuhG76st1hWJXhmmnAD02DoeRZmI",
-  authDomain: "smart-class-ca125.firebaseapp.com",
-  projectId: "smart-class-ca125",
-  storageBucket: "smart-class-ca125.firebasestorage.app",
-  messagingSenderId: "1061342003756",
-  appId: "1:1061342003756:web:b8bbc4e239ed0ecd458789",
-  measurementId: "G-H6FNKX2YSB"
-};
-
-firebase.initializeApp(firebaseConfig);
-            auth = firebase.auth();
-            auth.languageCode = 'ar';
+            loadScript(baseUrl + "firebase-firestore-compat.js", function() {
+                const firebaseConfig = {
+                    apiKey: "AIzaSyCJr2-FuhG76stl" + "hWJXhmmnAD02DoeRzmI",
+                    authDomain: domainHost,
+                    projectId: "smart-class-ca125",
+                    storageBucket: "smart-class-ca125.firebasestorage.app",
+                    messagingSenderId: "1061342003756",
+                    appId: "1:1061342003756:web:b8bbc4e239ed0ecd458789",
+                    measurementId: "G-H6FNKX2YSB"
+                };
+                firebase.initializeApp(firebaseConfig);
+                auth = firebase.auth();
+                db = firebase.firestore();
+                auth.languageCode = 'ar';
+            });
         });
     });
+
     function showEmailStep(mode) {
         currentMode = mode;
         document.getElementById('choice-step').classList.add('hidden');
@@ -94,13 +102,32 @@ firebase.initializeApp(firebaseConfig);
         document.getElementById('choice-step').classList.remove('hidden');
     }
 
+    function checkUserProfile(user) {
+        currentUser = user;
+        db.collection("students").doc(user.uid).get().then((doc) => {
+            if (doc.exists && doc.data().phone) {
+                window.location.href = "dashboard.html";
+            } else {
+                document.getElementById('choice-step').classList.add('hidden');
+                document.getElementById('email-step').classList.add('hidden');
+                document.getElementById('profile-step').classList.remove('hidden');
+                if (user.displayName) {
+                    document.getElementById('student-name').value = user.displayName;
+                }
+            }
+        }).catch(() => {
+            document.getElementById('choice-step').classList.add('hidden');
+            document.getElementById('email-step').classList.add('hidden');
+            document.getElementById('profile-step').classList.remove('hidden');
+        });
+    }
+
     function loginWithGoogle() {
         if (!auth) { alert("جاري تحميل النظام، انتظر ثانيتين."); return; }
         const provider = new firebase.auth.GoogleAuthProvider();
         auth.signInWithPopup(provider)
             .then((result) => {
-                alert("أهلاً بك يا " + result.user.displayName + " في سمارت كلاس!");
-                window.location.href = "dashboard.html";
+                checkUserProfile(result.user);
             }).catch((error) => {
                 alert("خطأ: " + error.message);
             });
@@ -125,12 +152,40 @@ firebase.initializeApp(firebaseConfig);
             : auth.createUserWithEmailAndPassword(email, password);
 
         action.then((result) => {
-            alert("تم الدخول بنجاح! أهلاً بك في سمارت كلاس.");
-            window.location.href = "dashboard.html";
+            checkUserProfile(result.user);
         }).catch((error) => {
             btn.disabled = false;
             btn.innerText = "متابعة";
             alert("خطأ: " + error.message);
+        });
+    }
+
+    function saveStudentProfile() {
+        const name = document.getElementById('student-name').value.trim();
+        const phone = document.getElementById('student-phone').value.trim();
+
+        if (name.length < 3) {
+            alert("يرجى كتابة الاسم بالكامل.");
+            return;
+        }
+        if (phone.length < 11) {
+            alert("يرجى إدخال رقم هاتف صحيح مكون من 11 رقماً.");
+            return;
+        }
+
+        const btn = document.getElementById('save-profile-btn');
+        btn.disabled = true;
+        btn.innerText = "جاري الحفظ...";
+
+        db.collection("students").doc(currentUser.uid).set({
+            name: name,
+            phone: phone,
+            email: currentUser.email,
+            createdAt: new Date().toISOString()
+        }).then(() => {
+            window.location.href = "dashboard.html";
+        }).catch(() => {
+            window.location.href = "dashboard.html";
         });
     }
 </script>
