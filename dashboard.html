@@ -43,7 +43,6 @@
 </div>
 
 <script>
-    // بيانات المراحل والمواد
     const basicSubjects = [
         { name: "اللغة العربية", icon: "📖", desc: "النحو والنصوص والقراءة" },
         { name: "الرياضيات", icon: "📐", desc: "الجبر والهندسة" },
@@ -117,11 +116,11 @@
         const grid = document.getElementById('content-grid');
         grid.innerHTML = "";
         
-        grades.forEach(grade => {
+        grades.forEach(function(grade) {
             const div = document.createElement('div');
             div.className = "card";
-            div.innerHTML = `<span class="icon">${grade.icon}</span><h3>${grade.name}</h3><p>اضغط للدخول للمواد</p>`;
-            div.onclick = () => handleGradeClick(grade);
+            div.innerHTML = '<span class="icon">' + grade.icon + '</span><h3>' + grade.name + '</h3><p>اضغط للدخول للمواد</p>';
+            div.onclick = function() { handleGradeClick(grade); };
             grid.appendChild(div);
         });
     }
@@ -143,18 +142,17 @@
         document.getElementById('page-title').innerText = "الصف الثاني الثانوي - اختر النظام";
         document.getElementById('page-subtitle').innerText = "حدد نظام الدراسة الخاص بك للمتابعة";
         const grid = document.getElementById('content-grid');
-        grid.innerHTML = `
-            <div class="card track" onclick="openSec2General()">
-                <span class="icon">📘</span>
-                <h3>ثانوي عام</h3>
-                <p>المواد الأساسية للثانوية العامة</p>
-            </div>
-            <div class="card track" onclick="openSec2Bac()">
-                <span class="icon">🌟</span>
-                <h3>ثاني بكالوريا</h3>
-                <p>التشعيب إلى المسارات الأربعة</p>
-            </div>
-        `;
+        grid.innerHTML = 
+            '<div class="card track" onclick="openSec2General()">' +
+                '<span class="icon">📘</span>' +
+                '<h3>ثانوي عام</h3>' +
+                '<p>المواد الأساسية للثانوية العامة</p>' +
+            '</div>' +
+            '<div class="card track" onclick="openSec2Bac()">' +
+                '<span class="icon">🌟</span>' +
+                '<h3>ثاني بكالوريا</h3>' +
+                '<p>التشعيب إلى المسارات الأربعة</p>' +
+            '</div>';
     }
 
     function openSec2General() {
@@ -168,41 +166,37 @@
     }
 
     function renderBacTracks(stageTitle) {
-        document.getElementById('page-title').innerText = `${stageTitle} - اختر المسار`;
+        document.getElementById('page-title').innerText = stageTitle + " - اختر المسار";
         document.getElementById('page-subtitle').innerText = "المسارات الأربعة المعتمدة لنظام البكالوريا";
         const grid = document.getElementById('content-grid');
-        grid.innerHTML = `
-            <div class="card track" onclick="openTrack('engineering', '${stageTitle}')">
-                <span class="icon">⚙️</span>
-                <h3>الهندسة وعلوم الحاسب</h3>
-                <p>رياضيات، فيزياء، برمجة + المواد المشتركة</p>
-            </div>
-            <div class="card track" onclick="openTrack('business', '${stageTitle}')">
-                <span class="icon">💼</span>
-                <h3>إدارة الأعمال</h3>
-                <p>اقتصاد، رياضيات، محاسبة + المواد المشتركة</p>
-            </div>
-            <div class="card track" onclick="openTrack('medicine', '${stageTitle}')">
-                <span class="icon">🩺</span>
-                <h3>الطب وعلوم الحياة</h3>
-                <p>أحياء، كيمياء، فيزياء + المواد المشتركة</p>
-            </div>
-            <div class="card track" onclick="openTrack('arts', '${stageTitle}')">
-                <span class="icon">🎨</span>
-                <h3>الآداب والفنون</h3>
-                <p>جغرافيا، إحصاء، علم نفس + المواد المشتركة</p>
-            </div>
-        `;
+        grid.innerHTML = 
+            '<div class="card track" onclick="openTrack(\'engineering\', \'' + stageTitle + '\')">' +
+                '<span class="icon">⚙️</span>' +
+                '<h3>الهندسة وعلوم الحاسب</h3>' +
+                '<p>رياضيات، فيزياء، برمجة + المواد المشتركة</p>' +
+            '</div>' +
+            '<div class="card track" onclick="openTrack(\'business\', \'' + stageTitle + '\')">' +
+                '<span class="icon">💼</span>' +
+                '<h3>إدارة الأعمال</h3>' +
+                '<p>اقتصاد، رياضيات، محاسبة + المواد المشتركة</p>' +
+            '</div>' +
+            '<div class="card track" onclick="openTrack(\'medicine\', \'' + stageTitle + '\')">' +
+                '<span class="icon">🩺</span>' +
+                '<h3>الطب وعلوم الحياة</h3>' +
+                '<p>أحياء، كيمياء، فيزياء + المواد المشتركة</p>' +
+            '</div>' +
+            '<div class="card track" onclick="openTrack(\'arts\', \'' + stageTitle + '\')">' +
+                '<span class="icon">🎨</span>' +
+                '<h3>الآداب والفنون</h3>' +
+                '<p>جغرافيا، إحصاء، علم نفس + المواد المشتركة</p>' +
+            '</div>';
     }
 
     function openTrack(trackKey, stageTitle) {
-        historyStack.push(() => renderBacTracks(stageTitle));
+        historyStack.push(function() { renderBacTracks(stageTitle); });
         const track = baccalaureateTracks[trackKey];
-        renderSubjects(`${stageTitle} - ${track.title}`, track.subjects);
+        renderSubjects(stageTitle + " - " + track.title, track.subjects);
     }
 
     function renderSubjects(title, subjectsList) {
         document.getElementById('page-title').innerText = title;
-        document.getElementById('page-subtitle').innerText = "اختر المادة لعرض الدروس والاختبارات";
-        const grid = document.getElementById('content-grid');
-        grid.innerHTML = "";
