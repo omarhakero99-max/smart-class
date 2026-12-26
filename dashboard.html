@@ -5,40 +5,139 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>سمارت كلاس - الواجهة التعليمية</title>
 <style>
-body{font-family:Tahoma,sans-serif;background:#f0f4f8;margin:0;color:#2c3e50}
-header{background:linear-gradient(135deg,#2980b9,#2c3e50);color:#fff;padding:15px 25px;display:flex;justify-content:space-between;align-items:center}
+body{font-family:'Segoe UI',Tahoma,sans-serif;background:#f0f4f8;margin:0;color:#2c3e50}
+header{background:linear-gradient(135deg,#2980b9,#2c3e50);color:#fff;padding:15px 25px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:15px;box-shadow:0 2px 10px rgba(0,0,0,.1)}
 header h1{margin:0;font-size:22px}
+.search-box{flex:1;max-width:420px;display:flex;background:#fff;border-radius:25px;padding:4px 15px;align-items:center}
+.search-box input{border:none;outline:none;width:100%;padding:8px;font-size:15px;background:transparent;color:#333}
 .logout-btn{background:#e74c3c;color:#fff;border:none;padding:8px 15px;border-radius:6px;cursor:pointer;font-weight:bold}
-.container{max-width:900px;margin:30px auto;padding:0 15px;text-align:center}
+.container{max-width:950px;margin:25px auto;padding:0 15px;text-align:center}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:18px;margin-top:20px}
-.card{background:#fff;padding:25px 15px;border-radius:14px;box-shadow:0 4px 12px rgba(0,0,0,.06);cursor:pointer;transition:.2s;border-bottom:4px solid #3498db}
+.card{background:#fff;padding:22px 15px;border-radius:14px;box-shadow:0 4px 12px rgba(0,0,0,.06);cursor:pointer;transition:.2s;border-bottom:4px solid #3498db}
 .card:hover{transform:translateY(-5px);box-shadow:0 8px 20px rgba(0,0,0,.12)}
-.icon{font-size:42px;margin-bottom:12px;display:block}
+.icon{font-size:40px;margin-bottom:10px;display:block}
 .card h3{margin:0;font-size:18px}
 .card p{margin:8px 0 0;font-size:13px;color:#7f8c8d}
 .track{border-bottom-color:#9b59b6}
 .subject{border-bottom-color:#2ecc71}
 .shared{border-bottom-color:#f39c12}
+.file-card{border-bottom-color:#e67e22;text-align:right}
 .back-btn{background:#7f8c8d;color:#fff;border:none;padding:10px 22px;border-radius:8px;cursor:pointer;font-size:15px;margin-bottom:20px}
 .badge{display:inline-block;background:#fff3cd;color:#856404;padding:3px 10px;border-radius:12px;font-size:11px;margin-top:8px;font-weight:bold}
-.hidden{display:none}
+.hidden{display:none!important}
+.admin-panel{background:#fff;padding:25px;border-radius:15px;box-shadow:0 5px 20px rgba(0,0,0,.1);text-align:right;margin-top:20px}
+.admin-header{display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #eee;padding-bottom:15px;margin-bottom:20px}
+.admin-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;background:#f8f9fa;padding:18px;border-radius:10px;margin-bottom:25px}
+.admin-form input,.admin-form select{padding:10px;border:1px solid #ccc;border-radius:6px;font-size:14px}
+.admin-form button{background:#27ae60;color:#fff;border:none;padding:10px;border-radius:6px;font-weight:bold;cursor:pointer}
+table{width:100%;border-collapse:collapse;margin-top:10px;font-size:14px}
+th,td{padding:12px;border-bottom:1px solid #eee;text-align:right}
+th{background:#2c3e50;color:#fff}
+tr:hover{background:#f5f6fa}
+.open-link{display:inline-block;margin-top:10px;background:#3498db;color:#fff;padding:6px 14px;border-radius:6px;text-decoration:none;font-size:13px;font-weight:bold}
 </style>
 </head>
 <body>
 
 <header>
     <h1>منصة سمارت كلاس 🎓</h1>
+    <div class="search-box">
+        <span>🔍</span>
+        <input type="text" id="global-search" placeholder="ابحث عن صف، مادة، كتاب، أو ملف..." oninput="handleSearch(this.value)">
+    </div>
     <button class="logout-btn" onclick="location.href='index.html'">تسجيل خروج</button>
 </header>
 
 <div class="container">
-    <button id="back-btn" class="back-btn hidden" onclick="goBack()">⬅ رجوع للخطوة السابقة</button>
-    <h2 id="title">اختر الصف الدراسي</h2>
-    <p id="sub">حدد مرحلتك الدراسية للوصول إلى المواد والدروس الخاصة بك</p>
-    <div id="grid" class="grid"></div>
+    <div id="student-view">
+        <button id="back-btn" class="back-btn hidden" onclick="goBack()">⬅ رجوع للخطوة السابقة</button>
+        <h2 id="title">اختر الصف الدراسي</h2>
+        <p id="sub">حدد مرحلتك الدراسية للوصول إلى المواد والدروس الخاصة بك</p>
+        <div id="grid" class="grid"></div>
+    </div>
+
+    <div id="admin-view" class="admin-panel hidden">
+        <div class="admin-header">
+            <h2>🛡️ لوحة تحكم المشرف - سمارت كلاس</h2>
+            <button class="back-btn" style="margin:0;background:#e74c3c;" onclick="closeAdmin()">إغلاق لوحة المشرف</button>
+        </div>
+
+        <h3>📚 إضافة كتاب أو ملف جديد للمنصة</h3>
+        <div class="admin-form">
+            <input type="text" id="book-title" placeholder="اسم الكتاب أو الملف">
+            <select id="book-grade">
+                <option value="الصف الأول الإعدادي">الصف الأول الإعدادي</option>
+                <option value="الصف الثاني الإعدادي">الصف الثاني الإعدادي</option>
+                <option value="الصف الثالث الإعدادي">الصف الثالث الإعدادي</option>
+                <option value="الصف الأول الثانوي">الصف الأول الثانوي</option>
+                <option value="الصف الثاني الثانوي">الصف الثاني الثانوي</option>
+                <option value="الصف الثالث الثانوي">الصف الثالث الثانوي</option>
+                <option value="عام لكل المراحل">عام لكل المراحل</option>
+            </select>
+            <input type="text" id="book-subject" placeholder="المادة (مثال: اللغة العربية)">
+            <input type="url" id="book-url" placeholder="رابط الملف (Google Drive أو PDF)" dir="ltr">
+            <button onclick="addNewFile()">➕ نشر الكتاب / الملف</button>
+        </div>
+
+        <h3>👥 قائمة الطلاب المسجلين (من الأحدث للأقدم) - الإجمالي: <span id="students-count">0</span></h3>
+        <div style="overflow-x:auto;">
+            <table>
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>اسم الطالب</th>
+                        <th>رقم الهاتف</th>
+                        <th>البريد الإلكتروني</th>
+                        <th>تاريخ التسجيل</th>
+                    </tr>
+                </thead>
+                <tbody id="students-table-body">
+                    <tr><td colspan="5" style="text-align:center;">جاري تحميل بيانات الطلاب...</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
 </div>
 
 <script>
+const host = ["www", "gstatic", "com"].join(".");
+const baseUrl = ["https:/", host, "firebasejs", "10.7.1", ""].join("/");
+const domainHost = ["smart-class-ca125", "firebaseapp", "com"].join(".");
+
+function loadScript(src, cb) {
+    const s = document.createElement('script');
+    s.src = src;
+    s.onload = cb;
+    document.head.appendChild(s);
+}
+
+let db = null;
+let allFiles = [];
+
+const MY_API_KEY = "AIzaSyCJr2-FuhG76st1hWJXhmmnAD02DoeRzmI";
+
+loadScript(baseUrl + "firebase-app-compat.js", function() {
+    loadScript(baseUrl + "firebase-firestore-compat.js", function() {
+        firebase.initializeApp({
+            apiKey: MY_API_KEY,
+            authDomain: domainHost,
+            projectId: "smart-class-ca125"
+        });
+        db = firebase.firestore();
+        fetchFiles();
+    });
+});
+
+function fetchFiles() {
+    if (!db) return;
+    db.collection("files").orderBy("createdAt", "desc").onSnapshot(function(snap) {
+        allFiles = [];
+        snap.forEach(function(doc) {
+            allFiles.push(Object.assign({ id: doc.id }, doc.data()));
+        });
+    });
+}
+
 const basic = [
     {n:"اللغة العربية",i:"📖",d:"النحو والنصوص والقراءة"},
     {n:"الرياضيات",i:"📐",d:"الجبر والهندسة"},
@@ -54,10 +153,10 @@ const shared = [
 ];
 
 const tracks = {
-    eng:{t:"الهندسة وعلوم الحاسب",m:[{n:"الرياضيات المتقدمة",i:"📐",d:"تخصص"},{n:"الفيزياء المتقدمة",i:"⚡",d:"تخصص"},{n:"الكيمياء أو البرمجة",i:"💻",d:"تخصص"},...shared]},
-    bus:{t:"إدارة الأعمال",m:[{n:"الاقتصاد المتقدم",i:"📈",d:"تخصص"},{n:"الرياضيات",i:"🧮",d:"تخصص"},{n:"المحاسبة أو الإدارة",i:"💼",d:"تخصص"},...shared]},
-    med:{t:"الطب وعلوم الحياة",m:[{n:"الأحياء المتقدمة",i:"🧬",d:"تخصص"},{n:"الكيمياء المتقدمة",i:"🧪",d:"تخصص"},{n:"الرياضيات أو الفيزياء",i:"⚛️",d:"تخصص"},...shared]},
-    art:{t:"الآداب والفنون",m:[{n:"الجغرافيا المتقدمة",i:"🌍",d:"تخصص"},{n:"الإحصاء",i:"📊",d:"تخصص"},{n:"علم النفس أو لغة ثانية",i:"🎨",d:"تخصص"},...shared]}
+    eng:{t:"الهندسة وعلوم الحاسب",m:[{n:"الرياضيات المتقدمة",i:"📐",d:"تخصص"},{n:"الفيزياء المتقدمة",i:"⚡",d:"تخصص"},{n:"الكيمياء أو البرمجة",i:"💻",d:"تخصص"}].concat(shared)},
+    bus:{t:"إدارة الأعمال",m:[{n:"الاقتصاد المتقدم",i:"📈",d:"تخصص"},{n:"الرياضيات",i:"🧮",d:"تخصص"},{n:"المحاسبة أو الإدارة",i:"💼",d:"تخصص"}].concat(shared)},
+    med:{t:"الطب وعلوم الحياة",m:[{n:"الأحياء المتقدمة",i:"🧬",d:"تخصص"},{n:"الكيمياء المتقدمة",i:"🧪",d:"تخصص"},{n:"الرياضيات أو الفيزياء",i:"⚛️",d:"تخصص"}].concat(shared)},
+    art:{t:"الآداب والفنون",m:[{n:"الجغرافيا المتقدمة",i:"🌍",d:"تخصص"},{n:"الإحصاء",i:"📊",d:"تخصص"},{n:"علم النفس أو لغة ثانية",i:"🎨",d:"تخصص"}].concat(shared)}
 };
 
 const grades = [
@@ -77,18 +176,20 @@ function show(title, sub, items, cls, fn) {
     document.getElementById('back-btn').classList.toggle('hidden', stack.length === 0);
     const g = document.getElementById('grid');
     g.innerHTML = "";
-    items.forEach(item => {
+    items.forEach(function(item) {
         const d = document.createElement('div');
         d.className = "card " + (item.s ? "shared" : cls);
-        d.innerHTML = `<span class="icon">${item.i}</span><h3>${item.n}</h3><p>${item.d}</p>${item.s?'<span class="badge">مادة مشتركة</span>':''}`;
-        d.onclick = () => fn(item);
+        const badge = item.s ? '<span class="badge">مادة مشتركة</span>' : '';
+        d.innerHTML = '<span class="icon">' + item.i + '</span><h3>' + item.n + '</h3><p>' + item.d + '</p>' + badge;
+        d.onclick = function() { fn(item); };
         g.appendChild(d);
     });
 }
 
 function renderGrades() {
     stack = [];
-    show("اختر الفئة العمرية / الصف الدراسي", "من الصف الأول الإعدادي إلى الصف الثالث الثانوي", grades.map(g=>({...g,d:"اضغط للدخول للمواد"})), "", g => {
+    const list = grades.map(function(g) { return {n:g.n, i:g.i, t:g.t, d:"اضغط للدخول للمواد"}; });
+    show("اختر الفئة العمرية / الصف الدراسي", "من الصف الأول الإعدادي إلى الصف الثالث الثانوي", list, "", function(g) {
         stack.push(renderGrades);
         if(g.t==="basic") renderSubjects(g.n, basic);
         else if(g.t==="sec2") renderSec2();
@@ -100,34 +201,7 @@ function renderSec2() {
     show("الصف الثاني الثانوي - اختر النظام", "حدد نظام الدراسة للمتابعة", [
         {n:"ثانوي عام",i:"📘",d:"المواد الأساسية للثانوية العامة",k:"gen"},
         {n:"ثاني بكالوريا",i:"🌟",d:"التشعيب إلى المسارات الأربعة",k:"bac"}
-    ], "track", c => {
+    ], "track", function(c) {
         stack.push(renderSec2);
         if(c.k==="gen") renderSubjects("الصف الثاني الثانوي (ثانوي عام)", basic);
         else renderTracks("الصف الثاني الثانوي (بكالوريا)");
-    });
-}
-
-function renderTracks(stage) {
-    show(stage + " - اختر المسار", "المسارات الأربعة لنظام البكالوريا", [
-        {n:"الهندسة وعلوم الحاسب",i:"⚙️",d:"رياضيات، فيزياء، برمجة + المشترك",k:"eng"},
-        {n:"إدارة الأعمال",i:"💼",d:"اقتصاد، رياضيات، محاسبة + المشترك",k:"bus"},
-        {n:"الطب وعلوم الحياة",i:"🩺",d:"أحياء، كيمياء، فيزياء + المشترك",k:"med"},
-        {n:"الآداب والفنون",i:"🎨",d:"جغرافيا، إحصاء، علم نفس + المشترك",k:"art"}
-    ], "track", t => {
-        stack.push(() => renderTracks(stage));
-        renderSubjects(stage + " - " + tracks[t.k].t, tracks[t.k].m);
-    });
-}
-
-function renderSubjects(title, list) {
-    show(title, "اختر المادة لعرض الدروس", list, "subject", s => alert("سيتم فتح دروس مادة: " + s.n));
-}
-
-function goBack() {
-    if(stack.length) stack.pop()();
-}
-
-renderGrades();
-</script>
-</body>
-</html>
