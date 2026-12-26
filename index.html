@@ -26,9 +26,9 @@
 
     <div id="phone-step" class="hidden">
         <h4 id="step-title"></h4>
-        <input type="tel" id="phone-number" placeholder="+2010XXXXXXXX" dir="ltr">
+        <input type="tel" id="phone-number" placeholder="010XXXXXXXX" dir="ltr">
         <div id="recaptcha-container"></div>
-        <button onclick="sendSMS()">إرسال كود التحقق (SMS)</button>
+        <button id="send-btn" onclick="sendSMS()">إرسال كود التحقق (SMS)</button>
     </div>
 
     <div id="otp-step" class="hidden">
@@ -38,19 +38,19 @@
     </div>
 </div>
 
-<!-- مكتبات Firebase بالروابط الصحيحة -->
+<!-- روابط مكتبات Firebase الكاملة -->
 <script src="https://gstatic.com"></script>
 <script src="https://gstatic.com"></script>
 
 <script>
-    // استبدل البيانات التالية ببيانات مشروعك من Firebase لاحقاً
     const firebaseConfig = {
-        apiKey: "YOUR_API_KEY",
-        authDomain: "YOUR_PROJECT_https://firebaseapp.com",
-        projectId: "YOUR_PROJECT_ID",
-        storageBucket: "YOUR_PROJECT_https://appspot.com",
-        messagingSenderId: "SENDER_ID",
-        appId: "APP_ID"
+        apiKey: "AIzaSyCJr2-FuhG76st1hWJXhmmnAD02DoeRzmI",
+        authDomain: "https://firebaseapp.com",
+        projectId: "smart-class-ca125",
+        storageBucket: "smart-class-ca125.firebasestorage.app",
+        messagingSenderId: "1061342003756",
+        appId: "1:1061342003756:web:b8bbc4e239ed0ecd458789",
+        measurementId: "G-H6FNKX2YSB"
     };
 
     firebase.initializeApp(firebaseConfig);
@@ -61,13 +61,25 @@
         document.getElementById('phone-step').classList.remove('hidden');
         document.getElementById('step-title').innerText = title;
         
-        window.recaptchaVerifier = new firebase.auth.RecaptchaVerifier('recaptcha-container', {
-            'size': 'invisible'
-        });
+        if (!window.recaptchaVerifier) {
+            window.recaptchaVerifier = new firebase.auth.RecaptchaVerifier('recaptcha-container', {
+                'size': 'invisible'
+            });
+        }
     }
 
     function sendSMS() {
-        const phoneNumber = document.getElementById('phone-number').value;
+        let phoneNumber = document.getElementById('phone-number').value.trim();
+        
+        // إضافة كود مصر تلقائياً إذا بدأ الرقم بـ 01
+        if (phoneNumber.startsWith('01')) {
+            phoneNumber = '+2' + phoneNumber;
+        }
+
+        const btn = document.getElementById('send-btn');
+        btn.innerText = "جاري الإرسال...";
+        btn.disabled = true;
+
         const appVerifier = window.recaptchaVerifier;
 
         auth.signInWithPhoneNumber(phoneNumber, appVerifier)
@@ -77,12 +89,14 @@
                 document.getElementById('otp-step').classList.remove('hidden');
                 alert("تم إرسال رسالة التحقق بنجاح!");
             }).catch((error) => {
+                btn.innerText = "إرسال كود التحقق (SMS)";
+                btn.disabled = false;
                 alert("حدث خطأ: " + error.message);
             });
     }
 
     function verifyCode() {
-        const code = document.getElementById('otp-code').value;
+        const code = document.getElementById('otp-code').value.trim();
         confirmationResult.confirm(code).then((result) => {
             alert("تم التحقق بنجاح! أهلاً بك في سمارت كلاس.");
         }).catch((error) => {
