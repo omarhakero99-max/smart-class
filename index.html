@@ -275,47 +275,46 @@
       window._toastTimer = setTimeout(() => t.classList.add('hidden'), 2600);
     }
 
+   const isValidEmail = (e) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e);
+    const isValidEgyptPhone = (p) => /^01[0125][0-9]{8}$/.test(p.replace(/\s+/g, ''));
+    const isValidName = (n) => n.trim().split(/\s+/).length >= 2;
+
     function renderAuth(mode = 'login') {
       const isSignup = mode === 'signup';
       $('#view').innerHTML = `
         <div class="max-w-md mx-auto card p-6 space-y-3 mt-6">
           <h2 class="text-xl font-extrabold text-center" style="color: var(--primary);">سمارت كلاس</h2>
-          <p class="text-xs text-center" style="color: var(--muted);">${isSignup ? 'إنشاء حساب طالب جديد' : 'تسجيل الدخول إلى المنصة'}</p>
-          <input id="sEmail" class="inp" placeholder="البريد الإلكتروني" />
-          <input id="sName" class="inp" placeholder="الاسم الكامل" />
-          ${isSignup ? `
-            <input id="sPhone" class="inp" placeholder="رقم الهاتف" />
-            <select id="sGender" class="inp"><option value="ذكر">ذكر</option><option value="أنثى">أنثى</option></select>
-            <select id="sGrade" class="inp" onchange="toggleSignupBac()">
-              ${GRADES.map(g => `<option value="${g}">${g}</option>`).join('')}
+          <p class="text-xs text-center" style="color: var(--muted);">اختر صفك الدراسي أولاً ثم سجّل بياناتك</p>
+          
+          <label class="block text-xs font-bold" style="color: var(--primary);">1. اختر الصف الدراسي:</label>
+          <select id="sGrade" class="inp" onchange="toggleSignupBac()">
+            ${GRADES.map(g => `<option value="${g}">${g}</option>`).join('')}
+          </select>
+          <div id="sBacBox" class="hidden space-y-2">
+            <select id="sTrack" class="inp" onchange="fillSignupElectives()">
+              ${Object.keys(TRACKS_BAC).map(t => `<option value="${t}">${t}</option>`).join('')}
             </select>
-            <div id="sBacBox" class="hidden space-y-2">
-              <select id="sTrack" class="inp" onchange="fillSignupElectives()">
-                ${Object.keys(TRACKS_BAC).map(t => `<option value="${t}">${t}</option>`).join('')}
-              </select>
-              <select id="sElective" class="inp"></select>
-            </div>
-            <button class="btn w-full" onclick="doSignup()">إنشاء الحساب</button>
-          ` : `
-            <button class="btn w-full" onclick="doEmailLogin()">دخول</button>
-          `}
-          <div class="pt-2 border-t space-y-2" style="border-color: var(--border);">
-            <button class="btn-ghost w-full text-xs" onclick="doGoogleLogin()"><i class="fa-brands fa-google ml-1"></i>تسجيل الدخول بحساب جوجل</button>
-            <div class="flex gap-2">
-              <input id="smsPhone" class="inp text-xs" placeholder="رقم الهاتف لرسالة SMS" />
-              <button class="btn-ghost text-xs shrink-0" onclick="sendSmsCode()">إرسال SMS</button>
-            </div>
-            <div id="smsVerifyRow" class="hidden flex gap-2">
-              <input id="smsCodeInput" class="inp text-xs" placeholder="رمز التحقق OTP" />
-              <button class="btn text-xs shrink-0" onclick="verifySmsCode()">تأكيد</button>
-            </div>
+            <select id="sElective" class="inp"></select>
           </div>
+
+          <label class="block text-xs font-bold pt-1" style="color: var(--primary);">2. بيانات الطالب:</label>
+          <input id="sName" class="inp" placeholder="الاسم الثنائي (مثال: أحمد محمد)" />
+          <input id="sEmail" class="inp" placeholder="البريد الإلكتروني (name@gmail.com)" />
+          
+          ${isSignup ? `
+            <input id="sPhone" class="inp" placeholder="رقم الهاتف (010xxxxxxxx)" />
+            <select id="sGender" class="inp"><option value="ذكر">ذكر</option><option value="أنثى">أنثى</option></select>
+            <button class="btn w-full" onclick="doSignup()">إنشاء الحساب والدخول</button>
+          ` : `
+            <button class="btn w-full" onclick="doEmailLogin()">تسجيل الدخول</button>
+          `}
+
           <button class="btn-ghost w-full text-xs" onclick="renderAuth('${isSignup ? 'login' : 'signup'}')">
-            ${isSignup ? 'لديك حساب بالفعل؟ تسجيل الدخول' : 'طالب جديد؟ إنشاء حساب'}
+            ${isSignup ? 'لديك حساب بالفعل؟ تسجيل الدخول' : 'طالب جديد؟ إنشاء حساب جديد'}
           </button>
         </div>
       `;
-      if (isSignup) toggleSignupBac();
+      toggleSignupBac();
     }
 
     window.toggleSignupBac = () => {
@@ -325,16 +324,22 @@
       if (g === BAC) { box.classList.remove('hidden'); fillSignupElectives(); }
       else box.classList.add('hidden');
     };
+
     window.fillSignupElectives = () => {
       const t = $('#sTrack')?.value;
       const el = $('#sElective');
       if (!el) return;
       el.innerHTML = (TRACKS_BAC[t] || []).map(s => `<option value="${s}">مادة اختيارية: ${s}</option>`).join('');
     };
+
     window.doEmailLogin = () => {
       const emailRaw = ($('#sEmail')?.value || '').trim();
       const nameRaw = ($('#sName')?.value || '').trim();
-    if (emailRaw === '11886644') {
+      const grade = $('#sGrade')?.value || GRADES[0];
+      const track = grade === BAC ? ($('#sTrack')?.value || '') : '';
+      const elective = grade === BAC ? ($('#sElective')?.value || '') : '';
+
+      if (emailRaw === '11886644') {
         U = { email: 'admin@smartclass.local', name: 'الإدارة', role: 'admin', online: true };
         LSs('sc_current_user', U);
         $('#topbar').classList.remove('hidden');
@@ -342,17 +347,17 @@
         openTab('admin');
         return;
       }
+
       const email = emailRaw.toLowerCase();
-      if (!email) return toast('أدخل البريد الإلكتروني');
+      if (!isValidName(nameRaw)) return toast('يرجى كتابة الاسم ثنائياً على الأقل');
+      if (!isValidEmail(email)) return toast('صيغة البريد الإلكتروني غير صحيحة');
+
       const users = LSg('sc_users', []);
       const found = users.find(u => u.email === email);
-      if (found) {
-        saveUser(found);
-        startApp();
-      } else {
-        pendingSocialUser = { email, name: nameRaw, phone: '', provider: 'email', points: 0, unlocked: [], results: [], mistakes: [] };
-        renderSocialOnboarding();
-      }
+      if (!found) return toast('هذا البريد غير مسجل، اضغط على "طالب جديد؟ إنشاء حساب جديد"');
+
+      saveUser({ ...found, name: nameRaw, grade, track, elective });
+      startApp();
     };
 
     function seed() {
@@ -489,27 +494,26 @@
       startApp();
     };
 
-    window.doSignup = () => {
-      const email = ($('#sEmail').value || '').trim().toLowerCase();
-      const name = ($('#sName').value || '').trim();
-      const phone = ($('#sPhone').value || '').trim();
-      if (!email || !name || !phone) return toast('أكمل البيانات المطلوبة');
-      const grade = $('#sGrade').value;
-      const track = grade === BAC ? $('#sTrack').value : '';
-      const elective = grade === BAC ? $('#sElective').value : '';
-      const u = {
-        email, name, phone,
-        gender: $('#sGender').value,
-        grade, track, elective,
-        points: 0,
-        unlocked: [],
-        results: [],
-        mistakes: []
-      };
+   window.doSignup = () => {
+      const email = ($('#sEmail')?.value || '').trim().toLowerCase();
+      const name = ($('#sName')?.value || '').trim();
+      const phone = ($('#sPhone')?.value || '').trim();
+      const grade = $('#sGrade')?.value || GRADES[0];
+      const track = grade === BAC ? ($('#sTrack')?.value || '') : '';
+      const elective = grade === BAC ? ($('#sElective')?.value || '') : '';
+
+      if (!isValidName(name)) return toast('اكتب الاسم ثنائياً على الأقل');
+      if (!isValidEmail(email)) return toast('البريد الإلكتروني غير صحيح');
+      if (!isValidEgyptPhone(phone)) return toast('رقم الهاتف غير صحيح (11 رقماً يبدأ بـ 010/011/012/015)');
+
+      const users = LSg('sc_users', []);
+      if (users.some(u => u.email === email)) return toast('هذا البريد مسجل بالفعل');
+
+      const u = { email, name, phone, gender: $('#sGender').value, grade, track, elective, points: 0, unlocked: [], results: [], mistakes: [] };
       saveUser(u);
+      toast('تم التحقق وإنشاء الحساب بنجاح');
       startApp();
     };
-
     window.doGoogleLogin = async () => {
       if (firebaseReady && firebaseAuth && window._scAuthMod) {
         try {
