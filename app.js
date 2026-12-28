@@ -251,3 +251,28 @@ function addNewFile() {
 }
 
 renderGrades();
+function registerAndValidateStudent(name, email, phone, grade) {
+    const emailOk = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+    const phoneOk = /^01[0125][0-9]{8}$/.test(phone.replace(/\s+/g, ''));
+
+    if (!name || name.trim().split(/\s+/).length < 2) {
+        return { ok: false, msg: "يرجى كتابة الاسم ثنائياً على الأقل" };
+    }
+    if (!emailOk) {
+        return { ok: false, msg: "صيغة البريد الإلكتروني غير صحيحة" };
+    }
+    if (!phoneOk) {
+        return { ok: false, msg: "رقم الهاتف غير صحيح (يجب أن يبدأ بـ 010 أو 011 أو 012 أو 015 ويتكون من 11 رقماً)" };
+    }
+
+    if (db) {
+        db.collection("students").add({
+            name: name.trim(),
+            email: email.trim().toLowerCase(),
+            phone: phone.trim(),
+            grade: grade,
+            createdAt: new Date().toISOString()
+        });
+    }
+    return { ok: true };
+}
