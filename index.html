@@ -279,7 +279,7 @@
     const isValidEgyptPhone = (p) => /^01[0125][0-9]{8}$/.test(p.replace(/\s+/g, ''));
     const isValidName = (n) => n.trim().split(/\s+/).length >= 2;
 
-    function renderAuth(mode = 'login') {
+  function renderAuth(mode = 'login') {
       const isSignup = mode === 'signup';
       $('#view').innerHTML = `
         <div class="max-w-md mx-auto card p-6 space-y-3 mt-6">
@@ -309,13 +309,19 @@
             <button class="btn w-full" onclick="doEmailLogin()">تسجيل الدخول</button>
           `}
 
+          <div class="pt-2 border-t space-y-2" style="border-color: var(--border);">
+            <button class="btn-ghost w-full text-xs" onclick="doGoogleLogin()">
+              <i class="fa-brands fa-google ml-1 text-rose-400"></i> تسجيل الدخول بحساب جوجل
+            </button>
+          </div>
+
           <button class="btn-ghost w-full text-xs" onclick="renderAuth('${isSignup ? 'login' : 'signup'}')">
             ${isSignup ? 'لديك حساب بالفعل؟ تسجيل الدخول' : 'طالب جديد؟ إنشاء حساب جديد'}
           </button>
         </div>
       `;
       toggleSignupBac();
-    }
+    } 
 
     window.toggleSignupBac = () => {
       const g = $('#sGrade')?.value;
@@ -438,27 +444,32 @@
       renderSocialOnboarding();
     }
 
-    function renderSocialOnboarding() {
+  function renderSocialOnboarding() {
       const u = pendingSocialUser || { provider: 'google', name: '', phone: '' };
-      const isPhone = u.provider === 'sms';
+      const preSelectedGrade = $('#sGrade')?.value || GRADES[0];
+      const preSelectedTrack = $('#sTrack')?.value || '';
+      const preSelectedElective = $('#sElective')?.value || '';
+
       $('#view').innerHTML = `
         <div class="max-w-md mx-auto card p-6 space-y-3 mt-6">
-          <h2 class="text-xl font-extrabold text-center" style="color: var(--primary);">إكمال بيانات الحساب</h2>
-          <p class="text-xs text-center" style="color: var(--muted);">${isPhone ? 'تم تأكيد رقم الهاتف — اكتب اسمك واختر صفك الدراسي' : 'تم الدخول بحساب جوجل — اختر صفك الدراسي'}</p>
-          <input id="onName" class="inp" placeholder="الاسم الكامل" value="${esc(u.name || '')}" />
+          <h2 class="text-xl font-extrabold text-center" style="color: var(--primary);">إكمال بيانات حساب جوجل</h2>
+          <p class="text-xs text-center" style="color: var(--muted);">يرجى تأكيد الاسم ورقم الهاتف للمتابعة</p>
+          <input id="onName" class="inp" placeholder="الاسم الثنائي الكامل" value="${esc(u.name || '')}" />
+          <input id="onPhone" class="inp" placeholder="رقم الهاتف (010xxxxxxxx)" value="${esc(u.phone || '')}" />
           <select id="onGrade" class="inp" onchange="toggleOnBacFields()">
-            ${GRADES.map(g => `<option value="${g}">${g}</option>`).join('')}
+            ${GRADES.map(g => `<option value="${g}" ${g === preSelectedGrade ? 'selected' : ''}>${g}</option>`).join('')}
           </select>
           <div id="onBacBox" class="hidden space-y-2">
             <select id="onTrack" class="inp" onchange="fillOnElectives()">
-              ${Object.keys(TRACKS_BAC).map(t => `<option value="${t}">${t}</option>`).join('')}
+              ${Object.keys(TRACKS_BAC).map(t => `<option value="${t}" ${t === preSelectedTrack ? 'selected' : ''}>${t}</option>`).join('')}
             </select>
             <select id="onElective" class="inp"></select>
           </div>
-          <button class="btn w-full" onclick="finishSocialOnboarding()">حفظ والمتابعة</button>
+          <button class="btn w-full" onclick="finishSocialOnboarding()">حفظ البيانات والدخول</button>
         </div>
       `;
       toggleOnBacFields();
+      if (preSelectedElective && $('#onElective')) $('#onElective').value = preSelectedElective;
     }
 
     window.toggleOnBacFields = () => {
@@ -468,21 +479,33 @@
       if (g === BAC) { box.classList.remove('hidden'); fillOnElectives(); }
       else box.classList.add('hidden');
     };
+
     window.fillOnElectives = () => {
       const t = $('#onTrack')?.value;
       const el = $('#onElective');
       if (!el) return;
       el.innerHTML = (TRACKS_BAC[t] || []).map(s => `<option value="${s}">مادة اختيارية: ${s}</option>`).join('');
     };
+
     window.finishSocialOnboarding = () => {
       const name = ($('#onName')?.value || '').trim();
-      if (!name) return toast('اكتب الاسم الكامل أولاً');
+      const phone = ($('#onPhone')?.value || '').trim();
+      
+      if (!isValidName(name)) return toast('يرجى كتابة الاسم ثنائياً على الأقل');
+      if (!isValidEgyptPhone(phone)) return toast('رقم الهاتف غير صحيح (11 رقماً يبدأ بـ 010/011/012/015)');
+
+      const users = LSg('sc_users', []);
+      if (users.some(u => u.phone === phone && u.email !== pendingSocialUser?.email)) {
+        return toast('رقم الهاتف هذا مسجل بحساب آخر');
+      }
+
       const grade = $('#onGrade').value;
       const track = grade === BAC ? $('#onTrack').value : '';
       const elective = grade === BAC ? $('#onElective').value : '';
       const finalUser = {
         ...pendingSocialUser,
         name,
+        phone,
         gender: 'ذكر',
         grade,
         track,
@@ -490,7 +513,7 @@
       };
       pendingSocialUser = null;
       saveUser(finalUser);
-      toast('تم حفظ بياناتك بنجاح');
+      toast('تم التحقق وحفظ بياناتك بنجاح');
       startApp();
     };
 
