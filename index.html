@@ -1031,7 +1031,7 @@ ${r.explain ? `<div style="color: var(--muted);">شرح: ${esc(r.explain)}</div>
 function renderSlides(v) {
 const slides = LSg('sc_slides', []);
 const s = slides[slideIdx % Math.max(1, slides.length)];
-v.innerHTML = <div class="card p-5 space-y-3"> <div class="flex flex-wrap justify-between items-center gap-2"> <h2 class="text-lg font-extrabold">شرايح المذاكرة وبطاقات الحفظ</h2> <div class="flex gap-1.5"> <button class="btn-ghost text-xs py-1 px-2" onclick="slideFontSize=Math.min(30,slideFontSize+2);renderSlides($('#view'))">A+</button> <button class="btn-ghost text-xs py-1 px-2" onclick="slideFontSize=Math.max(12,slideFontSize-2);renderSlides($('#view'))">A-</button> <button class="btn-ghost text-xs py-1 px-2" onclick="speakSlide()">🔊 قراءة</button> <button class="btn-ghost text-xs py-1 px-2" onclick="toggleSlideAuto()">⏱️ تقليب تلقائي</button> </div> </div> ${s ?
+v.innerHTML = `<div class="card p-5 space-y-3"> <div class="flex flex-wrap justify-between items-center gap-2"> <h2 class="text-lg font-extrabold">شرايح المذاكرة وبطاقات الحفظ</h2> <div class="flex gap-1.5"> <button class="btn-ghost text-xs py-1 px-2" onclick="slideFontSize=Math.min(30,slideFontSize+2);renderSlides($('#view'))">A+</button> <button class="btn-ghost text-xs py-1 px-2" onclick="slideFontSize=Math.max(12,slideFontSize-2);renderSlides($('#view'))">A-</button> <button class="btn-ghost text-xs py-1 px-2" onclick="speakSlide()">🔊 قراءة</button> <button class="btn-ghost text-xs py-1 px-2" onclick="toggleSlideAuto()">⏱️ تقليب تلقائي</button> </div> </div> ${s ? `
 
 ${esc(s.subject)} — ${slideIdx+1}/${slides.length}
 ${esc(s.title)}
@@ -1044,7 +1044,7 @@ ${esc(s.text)}
 window.speakSlide = () => {
 const s = LSg('sc_slides', [])[slideIdx];
 if (s && 'speechSynthesis' in window) {
-const u = new SpeechSynthesisUtterance(${s.title}. ${s.text});
+const u = new SpeechSynthesisUtterance(`${s.title}. ${s.text}`);
 u.lang = 'ar-EG';
 speechSynthesis.speak(u);
 } else toast('المتصفح لا يدعم القراءة الصوتية');
