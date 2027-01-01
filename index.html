@@ -1121,7 +1121,7 @@ const activePeer = peers.find(p => p.email === selectedPeerEmail) || peers[0];
 if (!activePeer) return toast('لا يوجد شريك متصل حالياً');
 studyEmojis.unshift({ peer: activePeer.email, fromName: U.name, emoji, time: new Date().toLocaleTimeString('ar-EG', { hour:'2-digit', minute:'2-digit' }) });
 LSs('sc_study_emojis', studyEmojis.slice(0, 50));
-toast(تم إرسال ${emoji} إلى ${activePeer.name});
+toast(`تم إرسال ${emoji} إلى ${activePeer.name}`);
 renderStudy($('#view'));
 };
 window.setStudyMin = (m) => { studyMode = m; studySec = Math.max(1, Number($('#customMin').value || 25)) * 60; renderStudy($('#view')); };
