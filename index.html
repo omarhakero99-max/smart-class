@@ -1130,7 +1130,7 @@ if (studyTimer) { clearInterval(studyTimer); studyTimer = null; return; }
 studyTimer = setInterval(() => {
 studySec--;
 const el = $('#studyClock');
-if (el) el.textContent = ${Math.floor(studySec/60)}:${String(studySec%60).padStart(2,'0')};
+if (el) el.textContent = `${Math.floor(studySec/60)}:${String(studySec%60).padStart(2,'0')}`;
 if (studySec <= 0) {
 clearInterval(studyTimer); studyTimer = null;
 U.studyMinutes = (U.studyMinutes || 0) + Number($('#customMin')?.value || 25);
