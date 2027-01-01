@@ -1029,17 +1029,46 @@ ${r.explain ? `<div style="color: var(--muted);">شرح: ${esc(r.explain)}</div>
 };
 // ==================== SLIDES & STUDY TOOLS ====================
 function renderSlides(v) {
-const slides = LSg('sc_slides', []);
-const s = slides[slideIdx % Math.max(1, slides.length)];
-v.innerHTML = `<div class="card p-5 space-y-3"> <div class="flex flex-wrap justify-between items-center gap-2"> <h2 class="text-lg font-extrabold">شرايح المذاكرة وبطاقات الحفظ</h2> <div class="flex gap-1.5"> <button class="btn-ghost text-xs py-1 px-2" onclick="slideFontSize=Math.min(30,slideFontSize+2);renderSlides($('#view'))">A+</button> <button class="btn-ghost text-xs py-1 px-2" onclick="slideFontSize=Math.max(12,slideFontSize-2);renderSlides($('#view'))">A-</button> <button class="btn-ghost text-xs py-1 px-2" onclick="speakSlide()">🔊 قراءة</button> <button class="btn-ghost text-xs py-1 px-2" onclick="toggleSlideAuto()">⏱️ تقليب تلقائي</button> </div> </div> ${s ? `
-
-${esc(s.subject)} — ${slideIdx+1}/${slides.length}
-${esc(s.title)}
-${esc(s.text)}
-السابق
-التالي
-
-` : '<p class="text-xs">لا توجد شرايح.</p>'} </div> <div class="grid grid-cols-1 md:grid-cols-2 gap-3"> <div class="card p-4 space-y-2"> <h3 class="font-bold text-sm">بنك القوانين والمعادلات</h3> <div class="text-xs space-y-1" style="color: var(--muted);"> <div>• الفيزياء: <b>V = I × R</b> | <b>F = m × a</b></div> <div>• الرياضيات: <b>sin²θ + cos²θ = 1</b></div> <div>• الكيمياء: <b>n = m / M</b></div> </div> </div> <div class="card p-4 space-y-2"> <h3 class="font-bold text-sm">قاموس كلمات إنجليزي سريع</h3> <div class="text-xs space-y-1" style="color: var(--muted);"> <div>• <b>Achieve</b>: يحقق / ينجز</div> <div>• <b>Consistent</b>: منتظم / مثابر</div> <div>• <b>Evaluate</b>: يقيّم</div> </div> </div> </div>`;
+  const slides = LSg('sc_slides', []);
+  const s = slides[slideIdx % Math.max(1, slides.length)];
+  v.innerHTML = `<div class="card p-5 space-y-3">
+    <div class="flex flex-wrap justify-between items-center gap-2">
+      <h2 class="text-lg font-extrabold">شرايح المذاكرة وبطاقات الحفظ</h2>
+      <div class="flex gap-1.5">
+        <button class="btn-ghost text-xs py-1 px-2" onclick="slideFontSize=Math.min(30,slideFontSize+2);renderSlides($('#view'))">A+</button>
+        <button class="btn-ghost text-xs py-1 px-2" onclick="slideFontSize=Math.max(12,slideFontSize-2);renderSlides($('#view'))">A-</button>
+        <button class="btn-ghost text-xs py-1 px-2" onclick="speakSlide()">🔊 قراءة</button>
+        <button class="btn-ghost text-xs py-1 px-2" onclick="toggleSlideAuto()">⏱️ تقليب تلقائي</button>
+      </div>
+    </div>
+    ${s ? `<div class="p-4 rounded-xl border space-y-2">
+      <div class="text-xs opacity-70">${esc(s.subject)} - ${slideIdx + 1}/${slides.length}</div>
+      <div class="font-bold text-base">${esc(s.title)}</div>
+      <div style="font-size:${slideFontSize}px">${esc(s.text)}</div>
+      <div class="flex gap-2 pt-2">
+        <button class="btn-ghost text-xs py-1 px-3" onclick="slideIdx=(slideIdx-1+${slides.length})%${slides.length};renderSlides($('#view'))">السابق</button>
+        <button class="btn-primary text-xs py-1 px-3" onclick="slideIdx=(slideIdx+1)%${slides.length};renderSlides($('#view'))">التالي</button>
+      </div>
+    </div>` : '<p class="text-xs">لا توجد شرايح.</p>'}
+  </div>
+  <div class="grid grid-cols-1 md:grid-cols-2 gap-3 mt-3">
+    <div class="card p-4 space-y-2">
+      <h3 class="font-bold text-sm">بنك القوانين والمعادلات</h3>
+      <div class="text-xs space-y-1" style="color: var(--muted);">
+        <div>• الفيزياء: <b>V = I × R</b> | <b>F = m × a</b></div>
+        <div>• الرياضيات: <b>sin²θ + cos²θ = 1</b></div>
+        <div>• الكيمياء: <b>n = m / M</b></div>
+      </div>
+    </div>
+    <div class="card p-4 space-y-2">
+      <h3 class="font-bold text-sm">قاموس كلمات إنجليزي سريع</h3>
+      <div class="text-xs space-y-1" style="color: var(--muted);">
+        <div>• <b>Achieve</b>: يحقق / ينجز</div>
+        <div>• <b>Consistent</b>: منتظم / مثابر</div>
+        <div>• <b>Evaluate</b>: يقيّم</div>
+      </div>
+    </div>
+  </div>`;
 }
 window.speakSlide = () => {
 const s = LSg('sc_slides', [])[slideIdx];
