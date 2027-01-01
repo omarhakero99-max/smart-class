@@ -801,9 +801,23 @@ ${files.length ? files.map(f => {
 const unlocked = !f.cost || (U.unlocked || []).includes(f.id);
 const isDone = (U.doneLessons || []).includes(f.id);
 const isFav = (U.favLessons || []).includes(f.id);
-return <div class="card p-4 flex flex-wrap items-center justify-between gap-3"> <div> <div class="font-bold">${esc(f.title)}</div> <div class="text-xs" style="color: var(--muted);">${esc(f.note || '')}</div> </div> <div class="flex gap-1.5 items-center"> <button class="btn-ghost text-xs py-1 px-2" onclick="toggleFavLesson(${f.id}, '${esc(sub)}')" title="مفضلة">${isFav ? '❤️' : '🤍'}</button> <button class="btn-ghost text-xs py-1 px-2" onclick="toggleDoneLesson(${f.id}, '${esc(sub)}')">${isDone ? '✅ خلصت الدرس' : 'تحديد كمكتمل'}</button> ${unlocked ? (f.url ?فتح:متاح) : فتح بـ ${f.cost} نقاط} </div> </div> ;
+return `<div class="card p-4 flex flex-wrap items-center justify-between gap-3">
+  <div>
+    <div class="font-bold">${esc(f.title)}</div>
+    <div class="text-xs" style="color: var(--muted);">${esc(f.note || '')}</div>
+  </div>
+  <div class="flex gap-1.5 items-center">
+    <button class="btn-ghost text-xs py-1 px-2" onclick="toggleFavLesson(${f.id}, '${esc(sub)}')" title="مفضلة">${isFav ? '❤️' : '🤍'}</button>
+    <button class="btn-ghost text-xs py-1 px-2" onclick="toggleDoneLesson(${f.id}, '${esc(sub)}')">${isDone ? '✅ خلصت الدرس' : 'تحديد كمكتمل'}</button>
+    ${unlocked 
+      ? (f.url 
+          ? `<a href="${esc(f.url)}" target="_blank" class="btn-primary text-xs py-1 px-3">فتح</a>` 
+          : `<span class="badge text-xs">متاح</span>`) 
+      : `<button class="btn-primary text-xs py-1 px-3" onclick="unlockLesson(${f.id}, '${esc(sub)}')">فتح بـ ${f.cost} نقاط</button>`
+    }
+  </div>
+</div>`;
 }).join('') : 'لا توجد ملفات لهذه المادة بعد.'}
-
 `;
 };
 window.toggleDoneLesson = (id, sub) => {
