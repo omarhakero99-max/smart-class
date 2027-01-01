@@ -1023,7 +1023,7 @@ openSubjectFiles(sub);
           ${reviewRows.map((r, i) => `
             <div class="card p-3 text-xs space-y-1 border-r-4 ${r.ok ? 'border-emerald-400' : 'border-rose-400'}">
 ${i+1}. ${esc(r.q)} — ${r.ok ? '✅ صح' : '❌ خطأ'}
-${r.explain ? <div style="color: var(--muted);">شرح: ${esc(r.explain)}</div> : ''}
+${r.explain ? `<div style="color: var(--muted);">شرح: ${esc(r.explain)}</div>` : ''}
 
 ).join('')} </div> ;
 };
