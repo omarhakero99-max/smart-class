@@ -1465,26 +1465,88 @@ toast('🎧 تم تشغيل صوت التركيز الهادئ');
       reader.readAsDataURL(file);
     };
 
-    window.saveSiteLogoUrl = () => {
-      const url = ($('#siteLogoUrl')?.value || '').trim();
-      if (!url) return toast('أدخل رابط صورة أو اختر ملفاً');
-      LSs('sc_site_logo', url);
-      applySiteLogo();
-      '], a: tfAns === 'خطأ' ? 1 : 0 };
-}
-if (kind === 'FILL' && p[1]) {
-return { type: 'fill', points: 1, q: p[1], answerText: (keyAns || p[2] || '').trim() };
-}
-if (kind === 'ESSAY' && p[1]) {
-return { type: 'essay', points: 2, q: p[1], answerText: keyAns };
-}
-const start = kind === 'MCQ' ? 1 : 0;
-const qText = p[start];
-const opts = p.slice(start + 1);
-if (qText && opts.length >= 2) {
-return { type: 'mcq', points: 1, q: qText, o: opts, a: resolveMcqAnswerIndex(opts, keyAns) };
-}
-return { type: 'essay', points: 2, q: line, answerText: keyAns };
+    window.addTeacherNote = (email) => {
+      const note = prompt('اكتب ملاحظة للطالب:');
+      if (note === null) return;
+      const users = LSg('sc_users', []).map(u => u.email === email ? { ...u, teacherNote: note } : u);
+      LSs('sc_users', users);
+      toast('تم حفظ الملاحظة');
+    };
+
+    window.exportGradesCsv = () => {
+      const rows = [['الاسم','الصف','النقاط','متوسط الدرجات']];
+      LSg('sc_users', []).forEach(u => {
+        const avg = (u.results||[]).length ? Math.round(u.results.reduce((a,b)=>a+b.score,0)/u.results.length) : 0;
+        rows.push([u.name, u.grade, u.points||0, avg]);
+      });
+      const csv = rows.map(r => r.join(',')).join('\n');
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob(['\uFEFF'+csv], { type: 'text/csv;charset=utf-8;' }));
+      a.download = 'smartclass_grades.csv';
+      a.click();
+    };
+
+    window.downloadBackupJson = () => {
+      const data = JSON.stringify({ users: LSg('sc_users', []), exams: LSg('sc_exams', []), files: LSg('sc_files', []), forum: LSg('sc_forum', []) });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([data], { type: 'application/json' }));
+      a.download = 'smartclass_backup.json';
+      a.click();
+    };
+
+    window.generateQuick15Exam = () => {
+      const title = ($('#eTitle')?.value || '').trim() || 'امتحان سريع (15 سؤال)';
+      const subject = ($('#eSub')?.value || '').trim() || 'عربي';
+      const mcqs = Array.from({ length: 7 }, (_, i) => ({ type: 'mcq', difficulty: 'متوسط', points: 1, q: `سؤال اختيار (${i+1}) في ${subject}`, o: ['الإجابة الصحيحة (أ)', 'اختيار ب', 'اختيار ج', 'اختيار د'], a: 0, explain: 'إجابة نموذجية' }));
+      const fills = Array.from({ length: 8 }, (_, i) => ({ type: 'fill', difficulty: 'سهل', points: 1, q: `أكمل العبارة (${i+1}) في ${subject}: .......`, answerText: 'صح', explain: 'إجابة نموذجية' }));
+      const es = LSg('sc_exams', []);
+      es.unshift({ id: Date.now(), title, grade: $('#eGrade').value, subject, minutes: Number($('#eMin').value||15), singleAttempt: $('#eSingle')?.checked, practiceMode: $('#ePractice')?.checked, shuffleQ: $('#eShuffle')?.checked, questions: [...mcqs, ...fills] });
+      LSs('sc_exams', es);
+      toast('تم إنشاء الامتحان السريع (7 اختر + 8 أكمل)');
+      renderAdmin($('#view'));
+    };
+
+    window.addExam = () => {
+      const title = ($('#eTitle')?.value || '').trim();
+      const subject = ($('#eSub')?.value || '').trim();
+      const lines = ($('#eBulk')?.value || '').split('\n').map(l => l.trim()).filter(Boolean);
+      const ansLines = ($('#eAnswersKey')?.value || '').split('\n').map(l => l.trim());
+      if (!title) return toast('اكتب اسم الامتحان أولاً');
+      if (!subject) return toast('اكتب اسم المادة أولاً');
+      if (!lines.length) return toast('اكتب سؤالاً واحداً على الأقل داخل مربع الأسئلة');
+      const letterMap = { 'أ': 0, 'ا': 0, 'a': 0, 'ب': 1, 'b': 1, 'ج': 2, 'c': 2, 'د': 3, 'd': 3 };
+      const resolveMcqAnswerIndex = (opts, key) => {
+        if (!key) return 0;
+        const k = key.trim().toLowerCase();
+        if (/^[1-9]\d*$/.test(k)) {
+          const idx = Number(k) - 1;
+          return idx >= 0 && idx < opts.length ? idx : 0;
+        }
+        if (k in letterMap && letterMap[k] < opts.length) return letterMap[k];
+        const exactIdx = opts.findIndex(o => o.trim().toLowerCase() === k);
+        return exactIdx >= 0 ? exactIdx : 0;
+      };
+      const questions = lines.map((line, i) => {
+        const p = line.split('|').map(x => x.trim()).filter(Boolean);
+        const kind = (p[0] || '').toUpperCase();
+        const keyAns = ansLines[i] || '';
+        if (kind === 'TF' && p[1]) {
+          const tfAns = (keyAns || p[2] || '').trim();
+          return { type: 'tf', points: 1, q: p[1], o: ['صح', 'خطأ'], a: tfAns === 'خطأ' ? 1 : 0 };
+        }
+        if (kind === 'FILL' && p[1]) {
+          return { type: 'fill', points: 1, q: p[1], answerText: (keyAns || p[2] || '').trim() };
+        }
+        if (kind === 'ESSAY' && p[1]) {
+          return { type: 'essay', points: 2, q: p[1], answerText: keyAns };
+        }
+        const start = kind === 'MCQ' ? 1 : 0;
+        const qText = p[start];
+        const opts = p.slice(start + 1);
+        if (qText && opts.length >= 2) {
+          return { type: 'mcq', points: 1, q: qText, o: opts, a: resolveMcqAnswerIndex(opts, keyAns) };
+        }
+        return { type: 'essay', points: 2, q: line, answerText: keyAns };
 }).filter(Boolean);
 const es = LSg('sc_exams', []);
 es.unshift({
