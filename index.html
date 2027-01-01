@@ -483,7 +483,7 @@
       renderSocialOnboarding();
     }
 
-    function renderSocialOnboarding() {
+       function renderSocialOnboarding() {
       const u = pendingSocialUser || { provider: 'google', name: '', phone: '' };
       $('#view').innerHTML = `
         <div class="max-w-md mx-auto card p-6 space-y-3 mt-6">
@@ -491,18 +491,32 @@
           <p class="text-xs text-center" style="color: var(--muted);">يرجى تأكيد الاسم ورقم الهاتف والصف الدراسي للمتابعة</p>
           <input id="onName" class="inp" placeholder="الاسم الكامل" value="${esc(u.name || '')}" />
           <input id="onPhone" class="inp" placeholder="رقم هاتف الطالب (010xxxxxxxx)" value="${esc(u.phone || '')}" />
-${GRADES.map(g => <option value="${g}">${g}</option>).join('')}
-
-
-
-${Object.keys(TRACKS_BAC).map(t => <option value="${t}">${t}</option>).join('')}
-
-
-
-حفظ والمتابعة
-
-; toggleOnBacFields(); } window.toggleOnBacFields = () => { const box = $('#onBacBox'); if (!box) return; if ($('#onGrade')?.value === BAC) { box.classList.remove('hidden'); fillOnElectives(); } else box.classList.add('hidden'); }; window.fillOnElectives = () => { const el = $('#onElective'); if (el) el.innerHTML = (TRACKS_BAC[$('#onTrack')?.value] || []).map(s => مادة اختيارية: ${s}`).join('');
+          <input id="onParentPhone" class="inp" placeholder="رقم ولي الأمر (اختياري)" />
+          <select id="onGrade" class="inp" onchange="toggleOnBacFields()">
+            ${GRADES.map(g => `<option value="${g}">${g}</option>`).join('')}
+          </select>
+          <div id="onBacBox" class="hidden space-y-2">
+            <select id="onTrack" class="inp" onchange="fillOnElectives()">
+              ${Object.keys(TRACKS_BAC).map(t => `<option value="${t}">${t}</option>`).join('')}
+            </select>
+            <select id="onElective" class="inp"></select>
+          </div>
+          <button class="btn w-full" onclick="finishSocialOnboarding()">حفظ والمتابعة</button>
+        </div>
+      `;
+      toggleOnBacFields();
+    }
+    window.toggleOnBacFields = () => {
+      const box = $('#onBacBox');
+      if (!box) return;
+      if ($('#onGrade')?.value === BAC) { box.classList.remove('hidden'); fillOnElectives(); }
+      else box.classList.add('hidden');
+    };
+ window.fillOnElectives = () => {
+  const el = $('#onElective');
+  if (el) el.innerHTML = (TRACKS_BAC[$('#onTrack')?.value] || []).map(s => `<option value="${s}">مادة اختيارية: ${s}</option>`).join('');
 };
+
 window.finishSocialOnboarding = () => {
 const name = ($('#onName')?.value || '').trim();
 const phone = ($('#onPhone')?.value || '').trim();
