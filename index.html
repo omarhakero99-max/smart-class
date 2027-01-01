@@ -579,7 +579,7 @@ window.sendSmsCode = async () => {
 const phone = ($('#smsPhone')?.value || '').trim();
 const digits = phone.replace(/[^\d]/g, '');
 if (digits.length < 8) return toast('أدخل رقم هاتف صحيح');
-const intlPhone = phone.startsWith('+') ? phone : (digits.startsWith('20') ? +${digits} : +2${digits.replace(/^0/, '0')});
+const intlPhone = phone.startsWith('+') ? phone : (digits.startsWith('20') ? `+${digits}` : `+2${digits.replace(/^0/, '0')}`);
 smsPhonePending = phone;
 if (firebaseReady && firebaseAuth && window._scAuthMod) {
 try {
@@ -597,8 +597,7 @@ toast('تعذر إرسال SMS الحقيقي؛ تم تفعيل رمز تحقق 
 }
 smsOtpCode = String(Math.floor(100000 + Math.random() * 900000));
 $('#smsVerifyRow')?.classList.remove('hidden');
-toast(رمز التحقق: ${smsOtpCode});
-};
+toast(`رمز التحقق: ${smsOtpCode}`);
 window.verifySmsCode = async () => {
 const code = ($('#smsCodeInput')?.value || '').trim();
 if (!code) return toast('أدخل رمز التحقق');
